@@ -1,42 +1,50 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+/* StreamFlow custom styles */
+.music-waveform {
+  background: linear-gradient(90deg, 
+    hsl(var(--primary)) 0%, 
+    hsl(var(--primary-glow)) 50%, 
+    hsl(var(--accent)) 100%);
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
+/* Smooth animations for music interactions */
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
   }
-  to {
-    transform: rotate(360deg);
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
 }
 
-.card {
-  padding: 2em;
+/* Colorful moving light around the selected song chip on reels */
+@keyframes reel-song-spin {
+  to { transform: rotate(360deg); }
 }
-
-.read-the-docs {
-  color: #888;
+.reel-song-glow {
+  position: relative;
+  border-radius: 9999px;
+  isolation: isolate;
+}
+.reel-song-glow__ring {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  padding: 3px;
+  background: conic-gradient(
+    from 0deg,
+    #ff3cac, #784ba0, #2b86c5, #00f5a0, #ffd200, #ff3cac
+  );
+  filter: blur(4px) saturate(1.3);
+  animation: reel-song-spin 3s linear infinite;
+  z-index: -1;
+  opacity: 1;
+  pointer-events: none;
+  box-shadow: 0 0 18px rgba(255, 60, 172, 0.45);
 }

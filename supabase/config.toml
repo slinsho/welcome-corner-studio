@@ -1,0 +1,14 @@
+project_id = "xhymbtongozyfnrxrgzk"
+
+[functions.send-promotion-email]
+verify_jwt = false
+
+[functions.check-play-milestones]
+verify_jwt = false
+
+[functions.expire-promotions]
+verify_jwt = false
+
+[functions.publish-scheduled]
+verify_jwt = false
+

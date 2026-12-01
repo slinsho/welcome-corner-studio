@@ -1,0 +1,12 @@
+REVOKE EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.add_coins_to_user(uuid, numeric, text, uuid, uuid, uuid, uuid, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.add_coins_to_user(uuid, integer, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.deduct_coins_from_user(uuid, numeric, text, uuid, uuid, uuid, uuid, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.deduct_coins_from_user(uuid, integer, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.cast_battle_vote(uuid, uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.claim_daily_reward() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.cleanup_old_video_posts() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.request_payout(integer, text, jsonb) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.reward_video_play(uuid) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.send_video_gift(uuid, uuid, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.settle_battle(uuid) FROM anon;
