@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Home, TrendingUp, Music, Compass, BarChart3, Clock, Shuffle, Swords, Activity, Handshake, Radio } from "lucide-react";
+import { Home, TrendingUp, Music, Compass, BarChart3, Clock, Shuffle, Swords, Activity } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const BrowseSidebar = () => {
@@ -13,8 +13,6 @@ const BrowseSidebar = () => {
     { icon: Shuffle, label: "Daily Mixes", path: "/daily-mixes" },
     { icon: Swords, label: "Battle Arena", path: "/battles" },
     { icon: Activity, label: "Activity Feed", path: "/feed" },
-    { icon: Handshake, label: "Collaborations", path: "/collabs" },
-    { icon: Radio, label: "Listening Rooms", path: "/rooms" },
     { icon: Music, label: "Your Library", path: "/profile" },
   ];
 

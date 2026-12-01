@@ -21,8 +21,6 @@ const Profile = () => {
   const [likedSongs, setLikedSongs] = useState([]);
   const [followers, setFollowers] = useState([]);
   const [followingUsers, setFollowingUsers] = useState([]);
-  const [libtubeVideos, setLibtubeVideos] = useState<any[]>([]);
-  const [libtubeShorts, setLibtubeShorts] = useState<any[]>([]);
 
   useEffect(() => {
     loadProfileData();
@@ -50,19 +48,13 @@ const Profile = () => {
 
       if (!profile) return;
 
-      const [songsResult, albumsResult, playlistsResult, likedSongsResult, followersResult, followingResult, videosResult, shortsResult] = await Promise.all([
+      const [songsResult, albumsResult, playlistsResult, likedSongsResult, followersResult, followingResult] = await Promise.all([
         supabase.from('songs').select('*').eq('user_id', profile.id).is('album_id', null).order('created_at', { ascending: false }),
         supabase.from('albums').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }),
         supabase.from('playlists').select('id, name, cover_url, user_id, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }),
         supabase.from('likes').select('song:songs(id, title, artist, cover_url, audio_url, play_count, user_id)').eq('user_id', profile.id).order('created_at', { ascending: false }),
         supabase.from('follows').select('follower:profiles!follower_id(id, artist_name, full_name, avatar_url)').eq('following_id', profile.id),
         supabase.from('follows').select('following:profiles!following_id(id, artist_name, full_name, avatar_url)').eq('follower_id', profile.id),
-        profile.is_verified
-          ? (supabase as any).from('video_posts').select('id, title, caption, thumbnail_url, video_url, duration, view_count, created_at').eq('user_id', profile.id).eq('is_libtube', true).eq('is_short', false).order('created_at', { ascending: false })
-          : Promise.resolve({ data: [] as any[] } as any),
-        profile.is_verified
-          ? (supabase as any).from('video_posts').select('id, title, caption, thumbnail_url, video_url, duration, view_count, created_at').eq('user_id', profile.id).eq('is_short', true).order('created_at', { ascending: false })
-          : Promise.resolve({ data: [] as any[] } as any),
       ]);
 
       const playlistsData = playlistsResult.data || [];
@@ -81,8 +73,6 @@ const Profile = () => {
       setLikedSongs(likedSongsResult.data?.map((like: any) => like.song).filter(Boolean) || []);
       setFollowers(followersResult.data?.map((follow: any) => follow.follower).filter(Boolean) || []);
       setFollowingUsers(followingResult.data?.map((follow: any) => follow.following).filter(Boolean) || []);
-      setLibtubeVideos((videosResult as any)?.data || []);
-      setLibtubeShorts((shortsResult as any)?.data || []);
 
       const totalPlays = userSongs.reduce((sum: number, song: any) => sum + (song.play_count || 0), 0);
       if (totalPlays !== profile.total_plays) {
@@ -140,8 +130,6 @@ const Profile = () => {
               likedSongs={likedSongs}
               followers={followers}
               following={followingUsers}
-              libtubeVideos={libtubeVideos}
-              libtubeShorts={libtubeShorts}
               onDataUpdate={loadProfileData}
             />
           </>

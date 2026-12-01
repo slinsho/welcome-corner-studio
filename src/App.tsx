@@ -62,20 +62,12 @@ const Followers = lazy(() => import("./pages/Followers"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Battles = lazy(() => import("./pages/Battles"));
 const ActivityFeed = lazy(() => import("./pages/ActivityFeed"));
-const Collaborations = lazy(() => import("./pages/Collaborations"));
 const FanClub = lazy(() => import("./pages/FanClub"));
-const ListeningRooms = lazy(() => import("./pages/ListeningRooms"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Wallet = lazy(() => import("./pages/Wallet"));
 const CreatorVerify = lazy(() => import("./pages/creator/CreatorVerify"));
-const LibTube = lazy(() => import("./pages/LibTube"));
-const LibTubeUpload = lazy(() => import("./pages/LibTubeUpload"));
-const LibTubeVideo = lazy(() => import("./pages/LibTubeVideo"));
-const LibTubeShorts = lazy(() => import("./pages/LibTubeShorts"));
 const AdminVerifications = lazy(() => import("./pages/admin/AdminVerifications"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
-const WatchLater = lazy(() => import("./pages/WatchLater"));
-const CollabPlaylists = lazy(() => import("./pages/CollabPlaylists"));
 
 const queryClient = new QueryClient();
 
@@ -129,17 +121,9 @@ const App = () => {
                     <Route path="/playlist/:playlistId" element={<PlaylistDetail />} />
                     <Route path="/battles" element={<Battles />} />
                     <Route path="/feed" element={<ActivityFeed />} />
-                    <Route path="/collabs" element={<Collaborations />} />
                     <Route path="/fan-club/:artistId" element={<FanClub />} />
-                    <Route path="/rooms" element={<ListeningRooms />} />
                     <Route path="/album/:albumId" element={<AlbumDetail />} />
-                    <Route path="/libtube" element={<LibTube />} />
-                    <Route path="/libtube/upload" element={<LibTubeUpload />} />
-                    <Route path="/libtube/shorts" element={<LibTubeShorts />} />
-                    <Route path="/libtube/:videoId" element={<LibTubeVideo />} />
                     <Route path="/leaderboard" element={<Leaderboard />} />
-                    <Route path="/watch-later" element={<WatchLater />} />
-                    <Route path="/collab-playlists" element={<CollabPlaylists />} />
                     <Route path="/creator" element={<CreatorLayout />}>
                       <Route index element={<CreatorDashboard />} />
                       <Route path="verify" element={<CreatorVerify />} />

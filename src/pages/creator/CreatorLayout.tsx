@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
-// Routes accessible to UNVERIFIED creators (per spec: only daily rewards + supporters)
+// Routes accessible to unverified creators: coins, supporters, and verification.
 const UNVERIFIED_ALLOWED = ['/creator/coins', '/creator/supporters', '/creator/verify'];
 
 export default function CreatorLayout() {

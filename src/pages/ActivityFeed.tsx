@@ -16,7 +16,6 @@ import { Heart, MessageCircle, Gift, Plus, Volume2, VolumeX, Trash2, Send, Coins
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import SongPickerSheet, { PickerSong } from '@/components/SongPickerSheet';
-import BookmarkVideoButton from '@/components/BookmarkVideoButton';
 import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
 import { captureFirstFrame } from '@/lib/videoThumbnail';
 
@@ -408,7 +407,6 @@ const ActivityFeed = () => {
                   </div>
                   <span className="text-[10px] font-bold mt-0.5">{v.view_count || 0}</span>
                 </div>
-                <BookmarkVideoButton videoId={v.id} className="mt-0.5" />
                 {user?.id === v.user_id && (
                   <button onClick={() => removeVideo(v)} className="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center">
                     <Trash2 className="w-4 h-4" />

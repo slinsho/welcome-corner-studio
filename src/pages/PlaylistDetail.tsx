@@ -8,9 +8,8 @@ import MobileBottomNav from '@/components/MobileBottomNav';
 import SupportArtistButton from '@/components/SupportArtistButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Play, Clock, Trash2, PlayCircle, Music2, ListMusic, Users } from 'lucide-react';
+import { Play, Clock, Trash2, PlayCircle, Music2, ListMusic } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import PlaylistCollaborators from '@/components/PlaylistCollaborators';
 
 interface Song {
   id: string;
@@ -58,15 +57,6 @@ const PlaylistDetail = () => {
     if (playlistId) {
       supabase.rpc('increment_playlist_view' as any, { p_playlist_id: playlistId });
     }
-    if (!playlistId) return;
-    // Realtime sync for collaborative playlists
-    const channel = supabase
-      .channel(`playlist-${playlistId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'playlist_songs', filter: `playlist_id=eq.${playlistId}` }, () => {
-        loadPlaylist();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
   }, [playlistId]);
 
   const loadPlaylist = async () => {
@@ -244,25 +234,6 @@ const PlaylistDetail = () => {
             />
           </div>
         )}
-
-        {/* Collaborators toggle + invite (owner controls) */}
-        <div className="flex items-center gap-2 mb-6 flex-wrap">
-          <PlaylistCollaborators playlistId={playlist.id} isOwner={isOwner} />
-          {isOwner && (
-            <button
-              onClick={async () => {
-                const next = !(playlist as any).is_collaborative;
-                await (supabase as any).from('playlists').update({ is_collaborative: next }).eq('id', playlist.id);
-                setPlaylist({ ...(playlist as any), is_collaborative: next });
-                toast({ title: next ? 'Now collaborative' : 'Now private' });
-              }}
-              className="text-xs px-3 py-1.5 rounded-full bg-card border border-border/30"
-            >
-              <Users className="h-3 w-3 inline mr-1" />
-              {(playlist as any).is_collaborative ? 'Collaborative: ON' : 'Make collaborative'}
-            </button>
-          )}
-        </div>
 
         {/* Songs List */}
         <div className="mb-8">

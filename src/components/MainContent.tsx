@@ -10,7 +10,6 @@ import UploadModal from "./UploadModal";
 import { Badge } from "@/components/ui/badge";
 import { useAudio } from "@/contexts/AudioContext";
 import StoriesStrip from "./StoriesStrip";
-import DailyRewardCard from "./DailyRewardCard";
 import MadeInLiberiaChart from "./MadeInLiberiaChart";
 import { optimizedImage } from "@/lib/imageOptimization";
 import { useUnifiedSearch } from "@/hooks/useUnifiedSearch";
@@ -378,36 +377,16 @@ const MainContent = () => {
         </div>
       </form>
 
-      {/* Daily reward + Lib-Tube tiles row (compact) */}
-      <div className="grid grid-cols-2 gap-2 px-4 mt-3">
-        <DailyRewardCard />
-        <button
-          onClick={() => navigate('/libtube')}
-          className="flex flex-col justify-between p-2.5 rounded-2xl bg-primary text-primary-foreground active:scale-[0.98] transition-transform text-left min-h-[72px]"
-        >
-          <div className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center">
-            <Play className="h-3 w-3 text-white fill-white" />
-          </div>
-          <div>
-            <p className="font-bold text-[11px] leading-tight">Lib-Tube</p>
-            <p className="text-[9px] opacity-90 leading-tight truncate">Videos from Liberia</p>
-          </div>
-        </button>
-      </div>
-
-
       {/* Discover - merged Featured Services + Discover (no descriptions) */}
       <section className="px-4 mt-5">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-base font-bold text-foreground">Discover</h2>
           <button onClick={() => navigate('/browse')} className="text-xs text-primary font-semibold">See all</button>
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {[
             { icon: '🏆', title: 'Top Charts', path: '/leaderboard' },
             { icon: '⚔️', title: 'Battles', path: '/battles' },
-            { icon: '📻', title: 'Rooms', path: '/rooms' },
-            { icon: '🔖', title: 'Saved', path: '/watch-later' },
             { icon: '📰', title: 'Feed', path: '/feed' },
           ].map((s) => (
             <button

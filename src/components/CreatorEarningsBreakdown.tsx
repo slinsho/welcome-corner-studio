@@ -1,24 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import { Music, Video, Film, Gift } from 'lucide-react';
+import { Music, Video, Gift } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface Buckets {
   stream: number;
   reel: number;
-  libtube: number;
   gifts: number;
 }
 
 export default function CreatorEarningsBreakdown() {
   const { user } = useAuth();
-  const [b, setB] = useState<Buckets>({ stream: 0, reel: 0, libtube: 0, gifts: 0 });
+  const [b, setB] = useState<Buckets>({ stream: 0, reel: 0, gifts: 0 });
 
   useEffect(() => {
     if (!user) return;
     (async () => {
-      // Pull positive earnings, then split video_play by is_libtube of related video
+      // Pull positive earnings and group them by the remaining content types
       const { data: tx } = await supabase
         .from('coin_transactions')
         .select('amount, transaction_type, description')
@@ -30,18 +29,15 @@ export default function CreatorEarningsBreakdown() {
         ])
         .limit(2000);
 
-      let stream = 0, reel = 0, libtube = 0, gifts = 0;
+      let stream = 0, reel = 0, gifts = 0;
       for (const t of (tx as any[]) || []) {
         const amt = Number(t.amount) || 0;
         const type = t.transaction_type as string;
         if (type === 'earn_stream' || type === 'stream_earn') stream += amt;
-        else if (type === 'earn_video_play') {
-          // heuristic: description contains "Lib-Tube" when from long-form
-          if ((t.description || '').toLowerCase().includes('lib-tube')) libtube += amt;
-          else reel += amt;
-        } else gifts += amt;
+        else if (type === 'earn_video_play') reel += amt;
+        else gifts += amt;
       }
-      setB({ stream, reel, libtube, gifts });
+      setB({ stream, reel, gifts });
     })();
   }, [user]);
 
@@ -62,7 +58,6 @@ export default function CreatorEarningsBreakdown() {
       <div className="grid grid-cols-2 gap-3">
         <Item icon={Music} label="Song streams" value={b.stream} tone="bg-gradient-primary" />
         <Item icon={Video} label="Reel plays" value={b.reel} tone="bg-gradient-secondary" />
-        <Item icon={Film} label="Lib-Tube plays" value={b.libtube} tone="bg-gradient-primary" />
         <Item icon={Gift} label="Gifts & tips" value={b.gifts} tone="bg-gradient-secondary" />
       </div>
     </div>

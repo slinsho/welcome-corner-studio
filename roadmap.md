@@ -1,0 +1,2 @@
+- [x] Remove daily coin, Lib-Tube/video/Shorts, rooms, and collaboration features from routes and visible interfaces.
+- [x] Verify remaining navigation and feature references, then check the app preview and build logs.

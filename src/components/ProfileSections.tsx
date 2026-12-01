@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Play, Music, Heart, List, Users, ExternalLink, Trash2, MoreVertical, ChevronRight, Video, Zap } from 'lucide-react';
+import { Play, Music, Heart, List, Users, ExternalLink, Trash2, MoreVertical, ChevronRight } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,8 +17,6 @@ interface Album { id: string; title: string; cover_url?: string; play_count: num
 interface Playlist { id: string; name: string; cover_url?: string; song_count: number; }
 interface UserType { id: string; artist_name?: string; full_name?: string; avatar_url?: string; }
 
-interface LibTubeVideo { id: string; title?: string | null; caption?: string | null; thumbnail_url?: string | null; video_url?: string | null; duration?: number | null; view_count?: number | null; }
-
 interface ProfileSectionsProps {
   profileData: any;
   socialLinks: SocialLink[];
@@ -29,8 +27,6 @@ interface ProfileSectionsProps {
   likedSongs: Song[];
   followers: UserType[];
   following: UserType[];
-  libtubeVideos?: LibTubeVideo[];
-  libtubeShorts?: LibTubeVideo[];
   onDataUpdate: () => void;
 }
 
@@ -174,7 +170,7 @@ const EmptyState: React.FC<{ icon: React.ElementType; message: string }> = ({ ic
 );
 
 const ProfileSections: React.FC<ProfileSectionsProps> = ({
-  profileData, socialLinks, songs, albums, topTracks, playlists, likedSongs, followers, following, libtubeVideos = [], libtubeShorts = [], onDataUpdate
+  profileData, socialLinks, songs, albums, topTracks, playlists, likedSongs, followers, following, onDataUpdate
 }) => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -213,7 +209,7 @@ const ProfileSections: React.FC<ProfileSectionsProps> = ({
       {/* Tabs */}
       <Tabs defaultValue="music" className="w-full">
         <TabsList className="w-full h-9 bg-transparent border-b border-border rounded-none p-0 mb-4 gap-0">
-          {(['music', 'playlists', ...(profileData?.is_verified ? ['videos', 'shorts'] : []), 'likes', 'social'] as const).map(tab => (
+          {(['music', 'playlists', 'likes', 'social'] as const).map(tab => (
             <TabsTrigger key={tab} value={tab}
               className="flex-1 rounded-none border-b-2 border-transparent text-xs font-medium capitalize h-9
                 data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent
@@ -283,77 +279,6 @@ const ProfileSections: React.FC<ProfileSectionsProps> = ({
             <EmptyState icon={List} message="No playlists created yet" />
           )}
         </TabsContent>
-
-        {/* Lib-Tube Videos Tab — verified creators only */}
-        {profileData?.is_verified && (
-          <TabsContent value="videos" className="mt-0">
-            {libtubeVideos.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
-                {libtubeVideos.map(v => (
-                  <button
-                    key={v.id}
-                    onClick={() => navigate(`/libtube/${v.id}`)}
-                    className="text-left bg-card rounded-lg overflow-hidden border border-border/20 active:scale-[0.98] transition"
-                  >
-                    <div className="aspect-video bg-muted relative">
-                      {v.thumbnail_url ? (
-                        <img src={v.thumbnail_url} alt={v.title || 'video'} className="w-full h-full object-cover" loading="lazy" />
-                      ) : v.video_url ? (
-                        <video src={`${v.video_url}#t=0.1`} className="w-full h-full object-cover" preload="metadata" muted playsInline />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center"><Video className="h-6 w-6 text-muted-foreground/40" /></div>
-                      )}
-                      {!!v.duration && (
-                        <span className="absolute bottom-1 right-1 text-[10px] font-semibold bg-black/70 text-white px-1.5 py-0.5 rounded">
-                          {Math.floor((v.duration || 0) / 60)}:{String(Math.floor((v.duration || 0) % 60)).padStart(2,'0')}
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-2">
-                      <p className="text-xs font-semibold line-clamp-2">{v.title || v.caption || 'Untitled'}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{v.view_count || 0} views</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <EmptyState icon={Video} message="No Lib-Tube videos yet" />
-            )}
-          </TabsContent>
-        )}
-
-        {/* Lib-Tube Shorts Tab — verified creators only */}
-        {profileData?.is_verified && (
-          <TabsContent value="shorts" className="mt-0">
-            {libtubeShorts.length > 0 ? (
-              <div className="grid grid-cols-3 gap-1.5">
-                {libtubeShorts.map(v => (
-                  <button
-                    key={v.id}
-                    onClick={() => navigate(`/libtube/shorts?start=${v.id}`)}
-                    className="relative aspect-[9/16] bg-black rounded-lg overflow-hidden active:scale-[0.98] transition"
-                  >
-                    {v.thumbnail_url ? (
-                      <img src={v.thumbnail_url} alt={v.title || 'short'} className="w-full h-full object-cover" loading="lazy" />
-                    ) : v.video_url ? (
-                      <video src={`${v.video_url}#t=0.1`} className="w-full h-full object-cover" preload="metadata" muted playsInline />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center"><Zap className="h-5 w-5 text-white/40" /></div>
-                    )}
-                    <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/80 to-transparent">
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-white">
-                        <Play className="h-2.5 w-2.5 fill-current" />
-                        {(v.view_count || 0) >= 1000 ? `${((v.view_count || 0)/1000).toFixed(1)}K` : v.view_count || 0}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <EmptyState icon={Zap} message="No Shorts yet" />
-            )}
-          </TabsContent>
-        )}
 
         {/* Likes Tab - 2 column grid */}
         <TabsContent value="likes" className="mt-0">

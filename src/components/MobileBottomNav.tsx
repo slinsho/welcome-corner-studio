@@ -1,4 +1,4 @@
-import { Home, Compass, User, Trophy, Bookmark, Users2 } from 'lucide-react';
+import { Home, Compass, User, Trophy } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -10,8 +10,6 @@ const MobileBottomNav = () => {
     { icon: Home, label: t('nav.home'), path: '/' },
     { icon: Compass, label: t('nav.browse'), path: '/browse' },
     { icon: Trophy, label: 'Charts', path: '/leaderboard' },
-    { icon: Bookmark, label: 'Saved', path: '/watch-later' },
-    { icon: Users2, label: 'Collabs', path: '/collab-playlists' },
     { icon: User, label: t('nav.profile'), path: '/profile' },
   ];
 

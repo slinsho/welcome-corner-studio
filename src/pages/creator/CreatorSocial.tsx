@@ -11,15 +11,10 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
-import {
-  Swords, Radio, Handshake, Activity, Camera, Crown,
-  Plus, Trash2, Users, Clock, Music, MessageSquare, Eye,
-  ChevronRight, Image as ImageIcon, Send
-} from 'lucide-react';
+import { Activity, Camera, Crown, Plus, Trash2, Users, Image as ImageIcon } from 'lucide-react';
 
 export default function CreatorSocial() {
   const { user } = useAuth();
-  const [tab, setTab] = useState('battles');
 
   return (
     <div className="min-h-screen bg-background pb-10 font-sans">
@@ -37,7 +32,7 @@ export default function CreatorSocial() {
             Social Hub.
           </h1>
           <p className="text-sm text-muted-foreground mt-3 max-w-md leading-relaxed">
-            Manage battles, rooms, collabs, stories, your feed, and your fan club — all from one console.
+            Manage battles, stories, your feed, and your fan club — all from one console.
           </p>
           <div className="mt-5 h-px bg-gradient-to-r from-accent/50 via-accent/15 to-transparent" />
         </div>
@@ -48,23 +43,7 @@ export default function CreatorSocial() {
           <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">Engage</span>
           <span className="flex-1 h-px bg-border/40" />
         </div>
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="w-full grid grid-cols-3 h-auto bg-transparent border-b border-border/40 rounded-none p-0">
-            <TabsTrigger value="battles" className="rounded-none border-b-2 border-transparent data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground text-[11px] uppercase tracking-wider font-semibold gap-1.5 pb-2.5">
-              <Swords className="w-3 h-3" /> Battles
-            </TabsTrigger>
-            <TabsTrigger value="rooms" className="rounded-none border-b-2 border-transparent data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground text-[11px] uppercase tracking-wider font-semibold gap-1.5 pb-2.5">
-              <Radio className="w-3 h-3" /> Rooms
-            </TabsTrigger>
-            <TabsTrigger value="collabs" className="rounded-none border-b-2 border-transparent data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground text-[11px] uppercase tracking-wider font-semibold gap-1.5 pb-2.5">
-              <Handshake className="w-3 h-3" /> Collabs
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="battles"><BattlesTab userId={user?.id} /></TabsContent>
-          <TabsContent value="rooms"><RoomsTab userId={user?.id} /></TabsContent>
-          <TabsContent value="collabs"><CollabsTab userId={user?.id} /></TabsContent>
-        </Tabs>
+        <BattlesTab userId={user?.id} />
       </div>
 
       <div className="px-5 mt-10">
@@ -194,211 +173,6 @@ function BattlesTab({ userId }: { userId?: string }) {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-/* ==================== ROOMS TAB ==================== */
-function RoomsTab({ userId }: { userId?: string }) {
-  const [rooms, setRooms] = useState<any[]>([]);
-  const [showCreate, setShowCreate] = useState(false);
-  const [roomName, setRoomName] = useState('');
-  const [duration, setDuration] = useState('60');
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => { if (userId) load(); }, [userId]);
-
-  const load = async () => {
-    const { data } = await supabase.from('listening_rooms').select('*').eq('host_id', userId!).order('created_at', { ascending: false }).limit(20);
-    setRooms(data || []);
-    setLoading(false);
-  };
-
-  const createRoom = async () => {
-    if (!roomName.trim()) { toast.error('Add a name'); return; }
-    const mins = parseInt(duration);
-    const endsAt = new Date(Date.now() + mins * 60000).toISOString();
-    const { data, error } = await supabase.from('listening_rooms').insert({
-      host_id: userId, name: roomName, ends_at: endsAt,
-    }).select().single();
-    if (error) { toast.error('Failed'); return; }
-
-    // Join own room
-    await supabase.from('room_participants').insert({ room_id: data.id, user_id: userId });
-
-    // Notify followers
-    const { data: followers } = await supabase.from('follows').select('follower_id').eq('following_id', userId!);
-    if (followers && followers.length > 0) {
-      const notifications = followers.map(f => ({
-        user_id: f.follower_id,
-        from_user_id: userId!,
-        type: 'room_created',
-        message: `started a listening room: "${roomName}"`,
-      }));
-      await supabase.from('notifications').insert(notifications);
-    }
-
-    toast.success('Room created! Followers notified.');
-    setShowCreate(false);
-    setRoomName('');
-    load();
-  };
-
-  const deleteRoom = async (id: string) => {
-    await supabase.from('listening_rooms').update({ is_active: false }).eq('id', id);
-    toast.success('Room closed');
-    load();
-  };
-
-  if (loading) return <div className="space-y-2 mt-3">{[1,2].map(i => <div key={i} className="h-16 bg-muted rounded-xl animate-pulse" />)}</div>;
-
-  return (
-    <div className="mt-3 space-y-3">
-      <Button size="sm" onClick={() => setShowCreate(true)} className="w-full gap-1.5">
-        <Plus className="w-4 h-4" /> Create Room
-      </Button>
-
-      {rooms.length === 0 ? (
-        <Card className="p-6 text-center"><p className="text-sm text-muted-foreground">No rooms yet</p></Card>
-      ) : rooms.map(r => (
-        <Card key={r.id} className={`p-3 ${!r.is_active ? 'opacity-50' : ''}`}>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Radio className="w-5 h-5 text-primary" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold truncate">{r.name}</p>
-              <p className="text-[10px] text-muted-foreground">
-                {r.is_active ? 'Active' : 'Closed'}
-                {r.ends_at && ` · Ends ${formatDistanceToNow(new Date(r.ends_at), { addSuffix: true })}`}
-              </p>
-            </div>
-            {r.is_active && (
-              <Button size="icon" variant="ghost" onClick={() => deleteRoom(r.id)} className="h-8 w-8 text-destructive flex-shrink-0">
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
-        </Card>
-      ))}
-
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-card">
-          <DialogHeader><DialogTitle>Create Listening Room</DialogTitle></DialogHeader>
-          <div className="space-y-3 mt-2">
-            <Input placeholder="Room name" value={roomName} onChange={e => setRoomName(e.target.value)} />
-            <div>
-              <label className="text-xs font-medium mb-1 block">Duration</label>
-              <Select value={duration} onValueChange={setDuration}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="30">30 minutes</SelectItem>
-                  <SelectItem value="60">1 hour</SelectItem>
-                  <SelectItem value="120">2 hours</SelectItem>
-                  <SelectItem value="240">4 hours</SelectItem>
-                  <SelectItem value="480">8 hours</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <p className="text-[10px] text-muted-foreground">All your followers will be notified when you create a room.</p>
-            <Button onClick={createRoom} className="w-full">Create & Notify Followers</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-/* ==================== COLLABS TAB ==================== */
-function CollabsTab({ userId }: { userId?: string }) {
-  const [collabs, setCollabs] = useState<any[]>([]);
-  const [responses, setResponses] = useState<Record<string, any[]>>({});
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => { if (userId) load(); }, [userId]);
-
-  const load = async () => {
-    const { data } = await supabase.from('collaborations').select('*').eq('creator_id', userId!).order('created_at', { ascending: false });
-    setCollabs(data || []);
-
-    // Load responses for each
-    if (data && data.length > 0) {
-      const ids = data.map(c => c.id);
-      const { data: resps } = await supabase.from('collaboration_responses').select('*').in('collaboration_id', ids);
-      if (resps) {
-        // Get responder profiles
-        const responderIds = [...new Set(resps.map(r => r.responder_id))];
-        const { data: profiles } = await supabase.from('profiles').select('id, artist_name, username, avatar_url').in('id', responderIds.length > 0 ? responderIds : ['none']);
-        const profileMap = new Map((profiles || []).map(p => [p.id, p]));
-
-        const grouped: Record<string, any[]> = {};
-        resps.forEach(r => {
-          if (!grouped[r.collaboration_id]) grouped[r.collaboration_id] = [];
-          grouped[r.collaboration_id].push({ ...r, profile: profileMap.get(r.responder_id) });
-        });
-        setResponses(grouped);
-      }
-    }
-    setLoading(false);
-  };
-
-  const deleteCollab = async (id: string) => {
-    await supabase.from('collaborations').delete().eq('id', id);
-    toast.success('Deleted');
-    load();
-  };
-
-  const updateResponseStatus = async (responseId: string, status: string) => {
-    await supabase.from('collaboration_responses').update({ status }).eq('id', responseId);
-    toast.success(`Response ${status}`);
-    load();
-  };
-
-  if (loading) return <div className="space-y-2 mt-3">{[1,2].map(i => <div key={i} className="h-16 bg-muted rounded-xl animate-pulse" />)}</div>;
-
-  return (
-    <div className="mt-3 space-y-3">
-      {collabs.length === 0 ? (
-        <Card className="p-6 text-center"><p className="text-sm text-muted-foreground">No collabs posted. Go to /collabs to create one!</p></Card>
-      ) : collabs.map(c => (
-        <Card key={c.id} className="p-3">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold truncate">{c.title}</p>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="text-[10px]">{c.collab_type}</Badge>
-                <Badge variant={c.status === 'open' ? 'default' : 'secondary'} className="text-[10px]">{c.status}</Badge>
-              </div>
-            </div>
-            <Button size="icon" variant="ghost" onClick={() => deleteCollab(c.id)} className="h-8 w-8 text-destructive flex-shrink-0">
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-
-          {/* Responses */}
-          {(responses[c.id] || []).length > 0 && (
-            <div className="mt-2 space-y-2 border-t border-border/20 pt-2">
-              <p className="text-[10px] font-semibold text-muted-foreground">{responses[c.id].length} response(s)</p>
-              {responses[c.id].map(r => (
-                <div key={r.id} className="flex items-start gap-2 bg-muted/30 rounded-lg p-2">
-                  <img src={r.profile?.avatar_url || '/placeholder.svg'} className="w-7 h-7 rounded-full object-cover flex-shrink-0" alt="" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold">{r.profile?.artist_name || r.profile?.username}</p>
-                    {r.message && <p className="text-[10px] text-muted-foreground">{r.message}</p>}
-                    <Badge variant="outline" className="text-[9px] mt-1">{r.status}</Badge>
-                  </div>
-                  {r.status === 'pending' && (
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="default" className="h-6 text-[10px] px-2" onClick={() => updateResponseStatus(r.id, 'accepted')}>Accept</Button>
-                      <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2" onClick={() => updateResponseStatus(r.id, 'rejected')}>Reject</Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      ))}
     </div>
   );
 }

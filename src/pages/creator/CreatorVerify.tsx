@@ -101,7 +101,7 @@ export default function CreatorVerify() {
               <BadgeCheck className="h-8 w-8 text-primary" />
               <div>
                 <p className="font-bold">You're verified</p>
-                <p className="text-xs text-muted-foreground">Upload music, albums, and Lib-Tube videos.</p>
+                <p className="text-xs text-muted-foreground">Upload music and albums.</p>
               </div>
             </div>
           </Card>
@@ -136,7 +136,7 @@ export default function CreatorVerify() {
           <>
             <Card className="p-4 bg-card border-border/30">
               <p className="text-sm text-muted-foreground">
-                Verify your identity to upload songs, albums, and Lib-Tube videos.
+                Verify your identity to upload songs and albums.
                 We need this to protect artists from impersonation.
               </p>
             </Card>

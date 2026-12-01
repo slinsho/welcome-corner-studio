@@ -2,27 +2,23 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import MobileBottomNav from '@/components/MobileBottomNav';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { ArrowLeft, Trophy, Play, Sparkles, Video, Film } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ArrowLeft, Trophy, Play, Sparkles } from 'lucide-react';
 
 const badge = (i: number) => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
 
 export default function Leaderboard() {
   const navigate = useNavigate();
   const [range, setRange] = useState<'day' | 'week'>('week');
-  const [data, setData] = useState<{ songs: any[]; reels: any[]; libtube: any[] }>({ songs: [], reels: [], libtube: [] });
+  const [songs, setSongs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       setLoading(true);
       const since = new Date(Date.now() - (range === 'day' ? 1 : 7) * 24 * 3600 * 1000).toISOString();
-      const [songs, reels, lib] = await Promise.all([
-        supabase.from('songs').select('id, title, artist, cover_url, play_count, created_at').gte('created_at', since).order('play_count', { ascending: false }).limit(10),
-        (supabase as any).from('video_posts').select('id, title, caption, thumbnail_url, video_url, view_count, user_id, is_libtube').eq('is_libtube', false).gte('created_at', since).order('view_count', { ascending: false }).limit(10),
-        (supabase as any).from('video_posts').select('id, title, caption, thumbnail_url, video_url, view_count, user_id, is_libtube').eq('is_libtube', true).gte('created_at', since).order('view_count', { ascending: false }).limit(10),
-      ]);
-      setData({ songs: songs.data || [], reels: reels.data || [], libtube: lib.data || [] });
+      const { data } = await supabase.from('songs').select('id, title, artist, cover_url, play_count, created_at').gte('created_at', since).order('play_count', { ascending: false }).limit(10);
+      setSongs(data || []);
       setLoading(false);
     })();
   }, [range]);
@@ -32,18 +28,7 @@ export default function Leaderboard() {
     if (thumb) {
       return <img src={thumb} className="w-12 h-12 rounded-lg object-cover bg-muted" alt="" />;
     }
-    if (it.video_url) {
-      return (
-        <video
-          src={`${it.video_url}#t=0.1`}
-          muted
-          playsInline
-          preload="metadata"
-          className="w-12 h-12 rounded-lg object-cover bg-muted"
-        />
-      );
-    }
-    return <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center"><Video className="h-5 w-5 text-muted-foreground" /></div>;
+    return <div className="w-12 h-12 rounded-lg bg-muted" />;
   };
 
   const Section = ({ title, icon: Icon, items, onClick }: any) => (
@@ -90,9 +75,7 @@ export default function Leaderboard() {
           <p className="text-center text-muted-foreground py-10">Loading…</p>
         ) : (
           <>
-            <Section title="Top New Releases" icon={Sparkles} items={data.songs} onClick={(s: any) => navigate(`/song/${s.id}`)} />
-            <Section title="Top Reels" icon={Video} items={data.reels} onClick={() => navigate('/feed')} />
-            <Section title="Top Lib-Tube" icon={Film} items={data.libtube} onClick={(v: any) => navigate(`/libtube/${v.id}`)} />
+            <Section title="Top New Releases" icon={Sparkles} items={songs} onClick={(s: any) => navigate(`/song/${s.id}`)} />
           </>
         )}
       </div>
