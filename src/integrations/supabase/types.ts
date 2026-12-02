@@ -712,6 +712,25 @@ export type Database = {
           },
         ]
       }
+      email_event_deliveries: {
+        Row: {
+          created_at: string
+          event_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_key: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       fan_club_members: {
         Row: {
           coins_paid: number

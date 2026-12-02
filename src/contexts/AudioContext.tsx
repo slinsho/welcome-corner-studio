@@ -9,6 +9,7 @@ interface Song {
   cover_url?: string;
   audio_url?: string;
   user_id?: string;
+  play_count?: number;
 }
 
 interface AudioContextType {
