@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAudio } from '@/contexts/AudioContext';
-import MobileBottomNav from '@/components/MobileBottomNav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -312,17 +311,18 @@ const ActivityFeed = () => {
     : videos;
 
   return (
-    <div className="min-h-screen bg-black">
-      {/* Search header replaces the standard navigation on the reel page */}
-      <div className="fixed inset-x-0 top-0 z-50 px-3 pt-safe pb-2 bg-black/70 backdrop-blur">
-        <div className="relative max-w-md mx-auto mt-2 flex items-center gap-2">
+    <div className="h-dvh overflow-hidden bg-black">
+      {/* Transparent controls float over the full-screen reel */}
+      <div className="fixed inset-x-0 top-0 z-50 px-3 pt-safe pb-2 pointer-events-none">
+        <div className="relative mx-auto mt-2 flex max-w-md items-center gap-2 pointer-events-auto">
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/70" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search reels, songs, creators…"
-              className="w-full bg-black/60 backdrop-blur border border-white/15 text-white placeholder:text-white/60 rounded-full pl-10 pr-9 py-2 text-sm focus:outline-none focus:border-primary/70"
+              aria-label="Search reels, songs, and creators"
+              className="w-full bg-transparent border border-white/30 text-white placeholder:text-white/70 rounded-full pl-10 pr-9 py-2 text-sm focus:outline-none focus:border-white/70"
             />
             {query && (
               <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full flex items-center justify-center text-white/70 hover:text-white">✕</button>
@@ -331,12 +331,12 @@ const ActivityFeed = () => {
           {user && (
             <Button
               type="button"
-              variant="default"
               size="icon"
               onClick={handleUploadClick}
               title={isVerified ? 'Post a reel' : 'Verification required'}
               aria-label="Upload a reel"
-              className="h-10 w-10 shrink-0 rounded-full"
+              variant="ghost"
+              className="h-10 w-10 shrink-0 rounded-full border border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
             >
               <Plus className="h-5 w-5" />
             </Button>
@@ -345,9 +345,9 @@ const ActivityFeed = () => {
       </div>
 
       {loading ? (
-        <div className="h-[calc(100vh-4rem)] flex items-center justify-center text-white/60">Loading...</div>
+        <div className="flex h-dvh items-center justify-center text-white/60">Loading...</div>
       ) : filteredVideos.length === 0 ? (
-        <div className="h-[calc(100vh-4rem)] flex flex-col items-center justify-center text-white/60 px-6 text-center">
+        <div className="flex h-dvh flex-col items-center justify-center px-6 text-center text-white/60">
           <Play className="w-16 h-16 mb-3 opacity-30" />
           <p className="font-semibold mb-1">{q ? `No reels match “${query}”` : 'No videos yet'}</p>
           {!q && <p className="text-sm">Be the first to share a 40-second clip!</p>}
@@ -357,7 +357,7 @@ const ActivityFeed = () => {
       ) : (
         <div
           ref={containerRef}
-          className="h-[calc(100vh-4rem)] overflow-y-scroll snap-y snap-mandatory pb-16"
+          className="h-dvh overflow-y-scroll snap-y snap-mandatory"
           style={{ scrollSnapType: 'y mandatory' }}
         >
           {filteredVideos.map((v) => {
@@ -366,7 +366,7 @@ const ActivityFeed = () => {
             <div
               key={v.id}
               ref={(el) => { slideRefs.current[v.id] = el; }}
-              className="h-[calc(100vh-4rem-4rem)] snap-start relative bg-black flex items-center justify-center"
+              className="relative flex h-dvh snap-start items-center justify-center bg-black"
             >
               {isImg ? (
                 <img
@@ -394,10 +394,10 @@ const ActivityFeed = () => {
                   }}
                 />
               )}
-              {/* Mute toggle — pushed below the search overlay so they never overlap */}
+              {/* Mute toggle */}
               <button
                 onClick={() => setMuted(m => !m)}
-                className="absolute top-20 right-3 w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white z-20"
+                className="absolute right-3 top-20 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white"
               >
                 {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
@@ -474,7 +474,6 @@ const ActivityFeed = () => {
       <CommentsSheet open={!!showComments} videoId={showComments} onClose={() => setShowComments(null)} userId={user?.id} onChange={load} />
       <GiftsSheet open={!!showGifts} videoId={showGifts} onClose={() => setShowGifts(null)} gifts={gifts} userId={user?.id} onSent={load} />
 
-      <MobileBottomNav />
     </div>
   );
 };

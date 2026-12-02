@@ -11,24 +11,44 @@ import UploadModal from "@/components/UploadModal";
 import NotificationDropdown from "@/components/NotificationDropdown";
 import { useState } from "react";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { Input } from "@/components/ui/input";
+import { useUnifiedSearch } from "@/hooks/useUnifiedSearch";
 
-const Navigation = () => {
+const Navigation = ({ showSearch = false }: { showSearch?: boolean }) => {
   const { user, profile, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const { query, setQuery } = useUnifiedSearch();
   const [showUploadModal, setShowUploadModal] = useState(false);
   const { isAdmin } = useAdminCheck();
 
   return (
     <nav className="sticky top-0 z-50 glass-heavy border-b border-border/10 pt-safe">
       <div className="px-4 py-2">
-        <div className="flex items-center justify-end">
+        <div className="flex items-center gap-2">
+          {showSearch && (
+            <form
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (query.trim()) navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+              }}
+              className="relative min-w-0 flex-1"
+            >
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label="Search music"
+                placeholder="Search songs, artists, albums…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-9 rounded-full border-border/30 bg-background/50 pl-9 pr-3 text-sm"
+              />
+            </form>
+          )}
           {/* Right Actions */}
-          <div className="flex items-center gap-1">
-            {/* Search icon removed on mobile — Home page has an inline search bar */}
-
-
+          <div className="flex shrink-0 items-center gap-1">
             <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" onClick={toggleTheme}>
               {theme === 'dark' ? <Sun className="h-4 w-4 text-muted-foreground" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
             </Button>

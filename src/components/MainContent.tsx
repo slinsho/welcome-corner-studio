@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronRight, ChevronLeft, Sparkles, ListMusic, Clock, Users, Album as AlbumIcon, Star, Shuffle, Play, Pause, BadgeCheck, Heart, MoreVertical, Share2, Plus, Search, TrendingUp } from "lucide-react";
+import { ChevronRight, ChevronLeft, Sparkles, ListMusic, Clock, Users, Album as AlbumIcon, Star, Shuffle, Play, Pause, BadgeCheck, Heart, MoreVertical, Share2, Plus, TrendingUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -86,7 +86,7 @@ const MainContent = () => {
   const [discoverCards, setDiscoverCards] = useState<{ id: string; title: string; emoji: string; link_path: string; description: string | null }[]>([]);
   const [trendingPage, setTrendingPage] = useState(0);
   const trendingScrollerRef = useRef<HTMLDivElement>(null);
-  const { query: searchQuery, setQuery: setSearchQuery } = useUnifiedSearch();
+  const { query: searchQuery } = useUnifiedSearch();
   const [swipeHintDismissed, setSwipeHintDismissed] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -355,27 +355,6 @@ const MainContent = () => {
           </button>
         </div>
       </div>
-
-      {/* Search bar */}
-      <form
-        onSubmit={(e) => { e.preventDefault(); if (searchQuery.trim()) navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`); }}
-        className="px-4 mt-3"
-      >
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search — filters Trending, Charts & Feed"
-            className="w-full bg-card border border-border/40 rounded-full pl-10 pr-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
-          />
-          {searchQuery && (
-            <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground">
-              ✕
-            </button>
-          )}
-        </div>
-      </form>
 
       {/* Discover - merged Featured Services + Discover (no descriptions) */}
       <section className="px-4 mt-5">

@@ -21,7 +21,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background pb-40 lg:pb-0">
-      <Navigation />
+      <Navigation showSearch />
       <div className="flex flex-col lg:flex-row">
         {/* Sidebar only on desktop */}
         <div className="hidden lg:block">
