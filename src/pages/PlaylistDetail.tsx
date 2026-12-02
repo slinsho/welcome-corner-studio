@@ -54,9 +54,6 @@ const PlaylistDetail = () => {
 
   useEffect(() => {
     loadPlaylist();
-    if (playlistId) {
-      supabase.rpc('increment_playlist_view' as any, { p_playlist_id: playlistId });
-    }
   }, [playlistId]);
 
   const loadPlaylist = async () => {
@@ -74,7 +71,14 @@ const PlaylistDetail = () => {
         .single();
 
       if (playlistError) throw playlistError;
-      setPlaylist(playlistData);
+      const { error: viewError } = await supabase.rpc('increment_playlist_view' as any, { p_playlist_id: playlistId });
+      if (viewError) console.error('Error counting playlist visit:', viewError);
+      const { data: updatedCounts } = await supabase
+        .from('playlists')
+        .select('view_count')
+        .eq('id', playlistId)
+        .maybeSingle();
+      setPlaylist({ ...playlistData, view_count: updatedCounts?.view_count ?? playlistData.view_count });
 
       // Load playlist songs
       const { data: songsData, error: songsError } = await supabase
@@ -153,6 +157,13 @@ const PlaylistDetail = () => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatPlays = (count?: number) => {
+    const value = count || 0;
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+    if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+    return value.toLocaleString();
   };
 
   if (loading) {
@@ -279,7 +290,7 @@ const PlaylistDetail = () => {
                           {song.title}
                         </p>
                         <p className="text-music-text-muted text-xs truncate">
-                          {song.artist}
+                          {song.artist || 'Unknown artist'} · {formatPlays(song.play_count)} plays
                         </p>
                       </div>
 

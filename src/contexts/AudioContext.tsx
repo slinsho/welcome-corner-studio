@@ -131,44 +131,17 @@ export const AudioProvider: React.FC<AudioProviderProps> = ({ children }) => {
     if (!currentSong?.id) return;
 
     try {
-      const { data: currentSongData } = await supabase
+      const { data: recorded, error: recordError } = await supabase.rpc('record_song_play' as any, { p_song_id: currentSong.id });
+      if (recordError) throw recordError;
+      if (!recorded) return;
+
+      const { data: latestSong } = await supabase
         .from('songs')
-        .select('play_count, user_id')
+        .select('play_count')
         .eq('id', currentSong.id)
-        .single();
-
-      if (!currentSongData) return;
-
-      const newPlayCount = (currentSongData.play_count || 0) + 1;
-
-      await supabase
-        .from('songs')
-        .update({ play_count: newPlayCount })
-        .eq('id', currentSong.id);
-
-      if (currentSongData.user_id) {
-        const { data: userSongs } = await supabase
-          .from('songs')
-          .select('play_count')
-          .eq('user_id', currentSongData.user_id);
-
-        if (userSongs) {
-          const totalPlays = userSongs.reduce((sum, song) => sum + (song.play_count || 0), 0);
-          await supabase
-            .from('profiles')
-            .update({ total_plays: totalPlays })
-            .eq('id', currentSongData.user_id);
-        }
-      }
-
-      const { data: userData } = await supabase.auth.getUser();
-      await supabase
-        .from('plays')
-        .insert({
-          song_id: currentSong.id,
-          user_id: userData.user?.id,
-          duration_listened: PLAY_COUNT_THRESHOLD
-        });
+        .maybeSingle();
+      const newPlayCount = latestSong?.play_count ?? (currentSong.play_count || 0) + 1;
+      setCurrentSong((previous) => previous?.id === currentSong.id ? { ...previous, play_count: newPlayCount } : previous);
 
       const milestones = [100, 1000, 10000];
       if (milestones.some(m => newPlayCount >= m && newPlayCount < m + 10)) {

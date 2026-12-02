@@ -68,14 +68,23 @@ export default function AdminBattles() {
         coverUrl = supabase.storage.from('cover-images').getPublicUrl(path).data.publicUrl;
       }
       const endsAt = new Date(Date.now() + parseInt(duration) * 3600000).toISOString();
-      const { error } = await supabase.from('battles').insert({
+      const { data: createdBattle, error } = await supabase.from('battles').insert({
         song_a_id: songA.id, song_b_id: songB.id,
         created_by: user.id, ends_at: endsAt,
         vote_cost: parseFloat(voteCost) || 0,
         cover_image_url: coverUrl,
-      });
+      }).select('id').single();
       if (error) throw error;
       toast.success('Battle created!');
+      try {
+        const { data: emailResult, error: emailError } = await supabase.functions.invoke('email-event-notifications', {
+          body: { type: 'battle_created', battleId: createdBattle.id },
+        });
+        if (emailError || emailResult?.failed > 0) toast.error('The battle was created, but some announcement emails could not be sent.');
+      } catch (emailError) {
+        console.error('Could not send battle announcement emails:', emailError);
+        toast.error('The battle was created, but its announcement email could not be sent.');
+      }
       setShowCreate(false); setSongA(null); setSongB(null); setCoverFile(null);
       loadAll();
     } catch (e: any) {

@@ -33,7 +33,7 @@ const SearchResults: React.FC<SearchResultsProps> = ({ query, onClose }) => {
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
   const [followingUsers, setFollowingUsers] = useState<Set<string>>(new Set());
-  const { user } = useAuth();
+  const { user, followUser } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -102,12 +102,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({ query, onClose }) => {
           return newSet;
         });
       } else {
-        await supabase
-          .from('follows')
-          .insert({
-            follower_id: user.id,
-            following_id: profileId
-          });
+        const { error } = await followUser(profileId);
+        if (error) return;
         
         setFollowingUsers(prev => new Set(prev).add(profileId));
 

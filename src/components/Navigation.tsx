@@ -48,7 +48,7 @@ const Navigation = ({ showSearch = false }: { showSearch?: boolean }) => {
             </form>
           )}
           {/* Right Actions */}
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" onClick={toggleTheme}>
               {theme === 'dark' ? <Sun className="h-4 w-4 text-muted-foreground" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
             </Button>

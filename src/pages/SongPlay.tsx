@@ -66,7 +66,8 @@ const SongPlay: React.FC = () => {
   // autoplay is sourced from the shared AudioContext below
   const [tab, setTab] = useState<'now' | 'lyrics'>('now');
   const [showPlaylistSelector, setShowPlaylistSelector] = useState(false);
-  const [showCommentsSheet, setShowCommentsSheet] = useState(false);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState<string | null>(null);
   const [showQueue, setShowQueue] = useState(false);
   const [volume, setVolume] = useState(100);
   const [muted, setMuted] = useState(false);
@@ -169,12 +170,20 @@ const SongPlay: React.FC = () => {
   };
 
   const loadComments = async () => {
-    const { data } = await supabase
+    setCommentsLoading(true);
+    const { data, error } = await supabase
       .from('comments')
       .select(`id, content, created_at, parent_comment_id, profiles:user_id(id, artist_name, full_name, avatar_url)`)
       .eq('song_id', songId)
       .order('created_at', { ascending: false });
-    setComments((data as any) || []);
+    if (error) {
+      console.error('Error loading song comments:', error);
+      setCommentsError('Comments could not be loaded. Please try again.');
+    } else {
+      setCommentsError(null);
+      setComments((data as any) || []);
+    }
+    setCommentsLoading(false);
   };
 
   const handlePlay = () => {
@@ -555,18 +564,24 @@ const SongPlay: React.FC = () => {
             </div>
           )}
 
-          {/* Comments (collapsed by default) */}
-          {showCommentsSheet && (
-            <div className="mt-6 bg-card/60 border border-border/30 rounded-2xl p-4">
-              <h3 className="font-bold mb-3">Comments</h3>
+          <section className="mt-6 bg-card/60 border border-border/30 rounded-2xl p-4">
+            <h3 className="font-bold mb-3">Comments <span className="text-muted-foreground font-normal">({comments.length})</span></h3>
+            {commentsError ? (
+              <div className="space-y-2">
+                <p className="text-sm text-destructive">{commentsError}</p>
+                <Button variant="outline" size="sm" onClick={() => void loadComments()}>Try again</Button>
+              </div>
+            ) : commentsLoading ? (
+              <p className="text-sm text-muted-foreground">Loading comments…</p>
+            ) : (
               <CommentSection
                 songId={song.id}
                 comments={comments as any}
                 onCommentAdded={loadComments}
                 onCommentDeleted={loadComments}
               />
-            </div>
-          )}
+            )}
+          </section>
         </div>
       ) : (
         <div className="px-6 py-10 text-center text-muted-foreground">

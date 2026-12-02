@@ -16,6 +16,7 @@ import { formatDistanceToNow } from 'date-fns';
 import SongPickerSheet, { PickerSong } from '@/components/SongPickerSheet';
 import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
 import { captureFirstFrame } from '@/lib/videoThumbnail';
+import { MAX_REEL_SIZE_BYTES, validateReelFile } from '@/lib/reelValidation';
 
 const isImageUrl = (u?: string | null) => !!u && /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(u);
 
@@ -62,14 +63,12 @@ const ActivityFeed = () => {
 
   const load = async () => {
     setLoading(true);
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const [{ data: vids }, { data: g }] = await Promise.all([
       supabase
         .from('video_posts')
         .select('*')
         .or('is_libtube.eq.false,is_libtube.is.null')
         .lte('duration', 60)
-        .gte('created_at', since)
         .order('created_at', { ascending: false })
         .limit(50),
       supabase.from('gift_catalog').select('id, name, emoji, price').eq('is_active', true).order('position'),
@@ -483,6 +482,7 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
   const [duration, setDuration] = useState(0);
+  const [durationReady, setDurationReady] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedSong, setSelectedSong] = useState<PickerSong | null>(null);
@@ -496,12 +496,16 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
   const isImg = !!file && file.type.startsWith('image/');
 
   const handleFile = (f: File | null) => {
-    setFile(null); setDuration(0); setPreviewUrl(null);
+    setFile(null); setDuration(0); setDurationReady(false); setPreviewUrl(null);
     if (!f) return;
     const isVideo = f.type.startsWith('video/');
     const isImage = f.type.startsWith('image/');
     if (!isVideo && !isImage) {
       toast.error('Only video or image files can be posted as reels');
+      return;
+    }
+    if (validateReelFile(f, 0) === 'file_size') {
+      toast.error('Reels must be 50 MB or smaller');
       return;
     }
     setFile(f);
@@ -510,11 +514,21 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
     if (isVideo) {
       const v = document.createElement('video');
       v.preload = 'metadata';
-      v.onloadedmetadata = () => { setDuration(Math.round(v.duration)); };
+      v.onloadedmetadata = () => {
+        if (!Number.isFinite(v.duration)) {
+          toast.error('Could not read the video length');
+          return;
+        }
+        const roundedDuration = Math.ceil(v.duration);
+        setDuration(roundedDuration);
+        setDurationReady(true);
+      };
+      v.onerror = () => toast.error('Could not read the video length');
       v.src = url;
     } else {
       // image reels default to 0 (still photo)
       setDuration(0);
+      setDurationReady(true);
     }
   };
 
@@ -557,7 +571,11 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
     const isVid = file.type.startsWith('video/');
     const isImage = file.type.startsWith('image/');
     if (!isVid && !isImage) { toast.error('Only video or image files can be posted as reels'); return; }
-    if (isVid && duration > 0 && duration > 60) { toast.error('Reels must be 60 seconds or less'); return; }
+    if (!durationReady) { toast.error('Wait for the video length to finish checking'); return; }
+    const validationError = validateReelFile(file, duration);
+    if (validationError === 'file_size') { toast.error('Reels must be 50 MB or smaller'); return; }
+    if (validationError === 'duration') { toast.error('Reels must be 60 seconds or less'); return; }
+    if (validationError === 'file_type') { toast.error('Only video or image files can be posted as reels'); return; }
     setUploading(true);
     try {
       const path = `${userId}/${Date.now()}-${file.name}`;
@@ -594,7 +612,7 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
       } as any);
       if (error) throw error;
       toast.success('Posted!');
-      setFile(null); setCaption(''); setDuration(0); setSelectedSong(null);
+      setFile(null); setCaption(''); setDuration(0); setDurationReady(false); setSelectedSong(null);
       setPreviewUrl(null); setVideoVolume(1); setSongVolume(1);
       onClose(); onUploaded();
     } catch (e: any) {
@@ -609,8 +627,9 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
           <DialogHeader><DialogTitle>Post a 60s reel</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Video or image (videos up to 60s)</Label>
+              <Label>Video or image · up to 60 seconds and 50 MB</Label>
               <Input type="file" accept="video/mp4,video/webm,video/quicktime,video/*,image/*" onChange={e => handleFile(e.target.files?.[0] || null)} />
+              {file && !durationReady && !isImg && <p className="text-xs mt-1 text-muted-foreground">Checking video length…</p>}
               {duration > 0 && <p className={`text-xs mt-1 ${duration > 60 ? 'text-destructive' : 'text-muted-foreground'}`}>{duration}s {duration > 60 && '— too long for Reels!'}</p>}
               {isImg && <p className="text-xs mt-1 text-muted-foreground">Image reel — add a song to play with it.</p>}
             </div>
@@ -688,7 +707,7 @@ function UploadVideoDialog({ open, onClose, userId, onUploaded }: { open: boolea
               <Label>Caption</Label>
               <Textarea placeholder="What's this reel about?" value={caption} onChange={e => setCaption(e.target.value)} rows={2} maxLength={200} />
             </div>
-            <Button onClick={upload} disabled={uploading || !file || (duration > 0 && duration > 60)} className="w-full">
+            <Button onClick={upload} disabled={uploading || !file || !durationReady || (file.size > MAX_REEL_SIZE_BYTES) || (duration > 60)} className="w-full">
               {uploading ? 'Uploading...' : 'Post Reel'}
             </Button>
           </div>

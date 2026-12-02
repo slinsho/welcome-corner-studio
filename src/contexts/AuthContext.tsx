@@ -133,6 +133,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           variant: "destructive"
         });
       } else {
+        try {
+          const { error: emailError } = await supabase.functions.invoke('email-event-notifications', {
+            body: { type: 'follow_created', followingUserIds: [userId] },
+          });
+          if (emailError) console.error('Could not send follower email:', emailError);
+        } catch (emailError) {
+          console.error('Could not send follower email:', emailError);
+        }
         toast({
           title: "Account created!",
           description: "Please check your email to verify your account."

@@ -66,6 +66,17 @@ export default function AdminVerifications() {
       return;
     }
     toast({ title: `${status}` });
+    if (status === 'approved') {
+      try {
+        const { error: emailError } = await supabase.functions.invoke('email-event-notifications', {
+          body: { type: 'verification_approved', verificationId: id },
+        });
+        if (emailError) toast({ title: 'Approval saved; email not sent', description: 'The account was approved, but its email notice could not be delivered.', variant: 'destructive' });
+      } catch (emailError) {
+        console.error('Could not send verification approval email:', emailError);
+        toast({ title: 'Approval saved; email not sent', description: 'The account was approved, but its email notice could not be delivered.', variant: 'destructive' });
+      }
+    }
     load();
   };
 

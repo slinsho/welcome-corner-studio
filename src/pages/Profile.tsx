@@ -16,6 +16,7 @@ const Profile = () => {
   
   const [songs, setSongs] = useState([]);
   const [albums, setAlbums] = useState([]);
+  const [reels, setReels] = useState<any[]>([]);
   const [topTracks, setTopTracks] = useState([]);
   const [playlists, setPlaylists] = useState([]);
   const [likedSongs, setLikedSongs] = useState([]);
@@ -48,13 +49,17 @@ const Profile = () => {
 
       if (!profile) return;
 
-      const [songsResult, albumsResult, playlistsResult, likedSongsResult, followersResult, followingResult] = await Promise.all([
+      const [songsResult, albumsResult, playlistsResult, likedSongsResult, followersResult, followingResult, reelsResult] = await Promise.all([
         supabase.from('songs').select('*').eq('user_id', profile.id).is('album_id', null).order('created_at', { ascending: false }),
         supabase.from('albums').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }),
         supabase.from('playlists').select('id, name, cover_url, user_id, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }),
         supabase.from('likes').select('song:songs(id, title, artist, cover_url, audio_url, play_count, user_id)').eq('user_id', profile.id).order('created_at', { ascending: false }),
         supabase.from('follows').select('follower:profiles!follower_id(id, artist_name, full_name, avatar_url)').eq('following_id', profile.id),
         supabase.from('follows').select('following:profiles!following_id(id, artist_name, full_name, avatar_url)').eq('follower_id', profile.id),
+        supabase.from('video_posts').select('id, video_url, thumbnail_url, caption, duration, created_at, view_count')
+          .eq('user_id', profile.id).eq('is_libtube', false).eq('is_short', false)
+          .eq('status', 'published').eq('visibility', 'public')
+          .order('created_at', { ascending: false }).limit(30),
       ]);
 
       const playlistsData = playlistsResult.data || [];
@@ -68,17 +73,13 @@ const Profile = () => {
       const userSongs = songsResult.data || [];
       setSongs(userSongs);
       setAlbums(albumsResult.data || []);
+      setReels(reelsResult.data || []);
       setTopTracks(userSongs.slice().sort((a: any, b: any) => b.play_count - a.play_count).slice(0, 10));
       setPlaylists(playlistsWithCounts);
       setLikedSongs(likedSongsResult.data?.map((like: any) => like.song).filter(Boolean) || []);
       setFollowers(followersResult.data?.map((follow: any) => follow.follower).filter(Boolean) || []);
       setFollowingUsers(followingResult.data?.map((follow: any) => follow.following).filter(Boolean) || []);
 
-      const totalPlays = userSongs.reduce((sum: number, song: any) => sum + (song.play_count || 0), 0);
-      if (totalPlays !== profile.total_plays) {
-        await supabase.from('profiles').update({ total_plays: totalPlays }).eq('id', profile.id);
-        setProfileData((prev: any) => ({ ...prev, total_plays: totalPlays }));
-      }
     } catch (error) {
       console.error('Error loading profile data:', error);
     }
@@ -125,6 +126,7 @@ const Profile = () => {
               socialLinks={socialLinks}
               songs={songs}
               albums={albums}
+              reels={reels}
               topTracks={topTracks}
               playlists={playlists}
               likedSongs={likedSongs}

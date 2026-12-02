@@ -5,12 +5,45 @@ import { supabase } from '@/integrations/supabase/client';
 import { Search, ChevronRight, Music2, Disc3, ListMusic, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useUnifiedSearch } from '@/hooks/useUnifiedSearch';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Song { id: string; title: string; artist?: string; cover_url?: string; play_count: number; duration?: number; genre?: string; }
 interface Playlist { id: string; name: string; cover_url?: string; song_count?: number; user_id: string; }
 interface Artist { id: string; artist_name?: string; full_name?: string; avatar_url?: string; total_plays: number; }
 interface Album { id: string; title: string; cover_url?: string; play_count: number; genre?: string; user_id: string; }
+
 const genres = ['All', 'Hip Hop', 'Pop', 'Rock', 'Jazz', 'Electronic', 'R&B', 'Gospel', 'Afrobeat', 'Amapiano'];
+
+function formatPlays(count: number) {
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`;
+  return count.toLocaleString();
+}
+
+function ChartRow({ rank, image, title, subtitle, metric, rounded = false, onClick }: {
+  rank: number; image?: string; title: string; subtitle: string; metric: string; rounded?: boolean; onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      onClick={onClick}
+      className="h-auto w-full justify-start gap-3 rounded-none border-b border-border/50 px-3 py-3 text-left whitespace-normal hover:bg-muted/50 last:border-b-0"
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-xs font-semibold tabular-nums text-primary">{rank}</span>
+      <img src={image || '/placeholder.svg'} alt="" className={`h-12 w-12 shrink-0 object-cover ${rounded ? 'rounded-full' : 'rounded-md'}`} />
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{subtitle}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
+        {metric}<ChevronRight className="h-4 w-4" />
+      </span>
+    </Button>
+  );
+}
 
 const Charts = () => {
   const [topSongs, setTopSongs] = useState<Song[]>([]);
@@ -40,163 +73,135 @@ const Charts = () => {
       const { data: playlists } = await supabase.from('playlists').select('id, name, cover_url, user_id').eq('is_public', true).order('created_at', { ascending: false }).limit(10);
       if (playlists) {
         const playlistsWithCounts = await Promise.all(
-          playlists.map(async (p) => {
-            const { count } = await supabase.from('playlist_songs').select('*', { count: 'exact', head: true }).eq('playlist_id', p.id);
-            return { ...p, song_count: count || 0 };
-          })
+          playlists.map(async (playlist) => {
+            const { count } = await supabase.from('playlist_songs').select('*', { count: 'exact', head: true }).eq('playlist_id', playlist.id);
+            return { ...playlist, song_count: count || 0 };
+          }),
         );
         setTopPlaylists(playlistsWithCounts);
       }
 
       const { data: artists } = await supabase.from('profiles').select('id, artist_name, full_name, avatar_url, total_plays').order('total_plays', { ascending: false }).limit(10);
       setTopArtists(artists || []);
-    } catch (e) { console.error(e); } finally { setLoading(false); }
-  };
-
-  const formatPlays = (count: number) => {
-    if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
-    if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
-    return count.toString();
+    } catch (error) {
+      console.error('Error loading charts:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const q = query.trim().toLowerCase();
-  const match = (s?: string | null) => !q || (s || '').toLowerCase().includes(q);
-
-  const fSongs = useMemo(() => topSongs.filter(s => match(s.title) || match(s.artist)), [topSongs, q]);
-  const fAlbums = useMemo(() => topAlbums.filter(a => match(a.title) || match(a.genre)), [topAlbums, q]);
-  const fPlaylists = useMemo(() => topPlaylists.filter(p => match(p.name)), [topPlaylists, q]);
-  const fArtists = useMemo(() => topArtists.filter(a => match(a.artist_name) || match(a.full_name)), [topArtists, q]);
-  const SectionHeader = ({ icon: Icon, title, onViewAll }: { icon: any; title: string; onViewAll: () => void }) => (
-    <div className="flex items-center justify-between px-4 mb-1 mt-5">
-      <div className="flex items-center gap-2">
-        <Icon className="h-4 w-4 text-primary" />
-        <h2 className="text-base font-bold text-foreground">{title}</h2>
-      </div>
-      <button onClick={onViewAll} className="text-xs text-primary font-semibold flex items-center gap-0.5">
-        View All <ChevronRight className="h-3 w-3" />
-      </button>
-    </div>
-  );
+  const matches = (value?: string | null) => !q || (value || '').toLowerCase().includes(q);
+  const filteredSongs = useMemo(() => topSongs.filter((song) => matches(song.title) || matches(song.artist)), [topSongs, q]);
+  const filteredAlbums = useMemo(() => topAlbums.filter((album) => matches(album.title) || matches(album.genre)), [topAlbums, q]);
+  const filteredPlaylists = useMemo(() => topPlaylists.filter((playlist) => matches(playlist.name)), [topPlaylists, q]);
+  const filteredArtists = useMemo(() => topArtists.filter((artist) => matches(artist.artist_name) || matches(artist.full_name)), [topArtists, q]);
 
   return (
     <div className="min-h-screen bg-background pb-40">
       <Navigation />
-
-      <div className="px-4 pt-4 pb-2">
-        <h1 className="text-xl font-bold text-foreground tracking-tight">Top Charts</h1>
-        <p className="text-xs text-muted-foreground">Discover what's trending</p>
-      </div>
-
-      {/* Unified search */}
-      <div className="px-4 mb-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter charts…"
-            className="w-full bg-card border border-border/40 rounded-full pl-10 pr-9 py-2.5 text-sm focus:outline-none focus:border-primary/60"
-          />
-          {query && (
-            <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground">✕</button>
-          )}
-        </div>
-      </div>
-
-      <div className="px-4 pb-3">
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide">
-          {genres.map((genre) => (
-            <button
-              key={genre}
-              onClick={() => setSelectedGenre(genre)}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-smooth touch-feedback border ${
-                selectedGenre === genre
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-secondary text-secondary-foreground border-border/30'
-              }`}
-            >
-              {genre}
-            </button>
-          ))}
+      <main className="mx-auto max-w-3xl">
+        <header className="space-y-4 px-4 pb-4 pt-5">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase text-primary">The listening charts</p>
+            <h1 className="text-2xl font-bold text-foreground">Top Charts</h1>
+            <p className="mt-1 text-sm text-muted-foreground">The music and artists listeners are playing most.</p>
           </div>
-      </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search charts"
+              aria-label="Search charts"
+              className="h-11 rounded-md border-border bg-card pl-10 pr-10"
+            />
+            {query && (
+              <Button type="button" variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQuery('')} className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2">
+                <span aria-hidden>×</span>
+              </Button>
+            )}
+          </div>
+        </header>
 
-      {loading ? (
-        <div className="px-4 space-y-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 animate-pulse py-2.5">
-              <div className="w-5 h-4 bg-muted rounded" />
-              <div className="w-11 h-11 bg-muted rounded-lg" />
-              <div className="flex-1"><div className="h-3.5 bg-muted rounded w-2/3 mb-1.5" /><div className="h-3 bg-muted rounded w-1/3" /></div>
+        <div className="px-4 pb-4">
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+            {genres.map((genre) => (
+              <Button
+                key={genre}
+                type="button"
+                size="sm"
+                variant={selectedGenre === genre ? 'default' : 'outline'}
+                onClick={() => setSelectedGenre(genre)}
+                className="h-9 shrink-0 rounded-full px-4 text-xs"
+              >
+                {genre}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <Tabs defaultValue="songs" className="w-full">
+          <div className="sticky top-14 z-30 border-y border-border/60 bg-background/95 px-4 py-2 backdrop-blur">
+            <TabsList className="grid h-11 w-full grid-cols-4 rounded-lg bg-muted/60 p-1">
+              <TabsTrigger value="songs" className="min-w-0 gap-1 px-1 rounded-md text-[11px] data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Music2 className="h-3.5 w-3.5 shrink-0" />Songs</TabsTrigger>
+              <TabsTrigger value="albums" className="min-w-0 gap-1 px-1 rounded-md text-[11px] data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Disc3 className="h-3.5 w-3.5 shrink-0" />Albums</TabsTrigger>
+              <TabsTrigger value="playlists" className="min-w-0 gap-1 px-1 rounded-md text-[11px] data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"><ListMusic className="h-3.5 w-3.5 shrink-0" />Lists</TabsTrigger>
+              <TabsTrigger value="artists" className="min-w-0 gap-1 px-1 rounded-md text-[11px] data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"><User className="h-3.5 w-3.5 shrink-0" />Artists</TabsTrigger>
+            </TabsList>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 px-4 py-5" aria-label="Loading charts">
+              {[...Array(6)].map((_, index) => (
+                <div key={index} className="flex animate-pulse items-center gap-3 py-2">
+                  <div className="h-8 w-8 rounded-md bg-muted" />
+                  <div className="h-12 w-12 rounded-md bg-muted" />
+                  <div className="flex-1 space-y-2"><div className="h-3 w-2/3 rounded bg-muted" /><div className="h-3 w-1/3 rounded bg-muted" /></div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ) : (
-        <div>
-          <SectionHeader icon={Music2} title="Top Songs" onViewAll={() => navigate('/charts/songs')} />
-          <div className="bg-card/50 rounded-xl mx-3 overflow-hidden divide-y divide-border/10">
-            {fSongs.length === 0 && <p className="text-xs text-muted-foreground px-4 py-4">No matches.</p>}
-            {fSongs.slice(0, 5).map((song, i) => (
-              <div key={song.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40" onClick={() => navigate(`/song/${song.id}`)}>
-                <span className="text-xs text-primary font-bold w-5 text-center tabular-nums">{i + 1}</span>
-                <img src={song.cover_url || '/placeholder.svg'} alt={song.title} className="w-11 h-11 rounded-lg object-cover shadow-card" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-sm truncate">{song.title}</h3>
-                  <p className="text-xs text-muted-foreground truncate">{song.artist || 'Unknown'}</p>
+          ) : (
+            <>
+              <TabsContent value="songs" className="mt-0 px-4 py-4">
+                <div className="overflow-hidden rounded-lg border border-border bg-card/60">
+                  {filteredSongs.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No matching songs.</p> : filteredSongs.slice(0, 10).map((song, index) => (
+                    <ChartRow key={song.id} rank={index + 1} image={song.cover_url} title={song.title} subtitle={song.artist || 'Unknown artist'} metric={`${formatPlays(song.play_count)} plays`} onClick={() => navigate(`/song/${song.id}`)} />
+                  ))}
                 </div>
-                <span className="text-xs text-primary font-medium">{formatPlays(song.play_count)}</span>
-              </div>
-            ))}
-          </div>
+                <Button type="button" variant="ghost" onClick={() => navigate('/charts/songs')} className="mt-2 w-full justify-between text-sm text-primary">View all songs <ChevronRight className="h-4 w-4" /></Button>
+              </TabsContent>
 
-          <SectionHeader icon={Disc3} title="Top Albums" onViewAll={() => navigate('/charts/albums')} />
-          <div className="bg-card/50 rounded-xl mx-3 overflow-hidden divide-y divide-border/10">
-            {fAlbums.length === 0 && <p className="text-xs text-muted-foreground px-4 py-4">No matches.</p>}
-            {fAlbums.slice(0, 5).map((album, i) => (
-              <div key={album.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40" onClick={() => navigate(`/album/${album.id}`)}>
-                <span className="text-xs text-primary font-bold w-5 text-center tabular-nums">{i + 1}</span>
-                <img src={album.cover_url || '/placeholder.svg'} alt={album.title} className="w-11 h-11 rounded-lg object-cover shadow-card" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-sm truncate">{album.title}</h3>
-                  <p className="text-xs text-muted-foreground truncate">{album.genre || 'Album'}</p>
+              <TabsContent value="albums" className="mt-0 px-4 py-4">
+                <div className="overflow-hidden rounded-lg border border-border bg-card/60">
+                  {filteredAlbums.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No matching albums.</p> : filteredAlbums.map((album, index) => (
+                    <ChartRow key={album.id} rank={index + 1} image={album.cover_url} title={album.title} subtitle={album.genre || 'Album'} metric={`${formatPlays(album.play_count)} plays`} onClick={() => navigate(`/album/${album.id}`)} />
+                  ))}
                 </div>
-                <span className="text-xs text-muted-foreground">{formatPlays(album.play_count)}</span>
-              </div>
-            ))}
-          </div>
+                <Button type="button" variant="ghost" onClick={() => navigate('/charts/albums')} className="mt-2 w-full justify-between text-sm text-primary">View all albums <ChevronRight className="h-4 w-4" /></Button>
+              </TabsContent>
 
-          <SectionHeader icon={ListMusic} title="Top Playlists" onViewAll={() => navigate('/charts/playlists')} />
-          <div className="bg-card/50 rounded-xl mx-3 overflow-hidden divide-y divide-border/10">
-            {fPlaylists.length === 0 && <p className="text-xs text-muted-foreground px-4 py-4">No matches.</p>}
-            {fPlaylists.slice(0, 5).map((p) => (
-              <div key={p.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40" onClick={() => navigate(`/playlist/${p.id}`)}>
-                <img src={p.cover_url || '/placeholder.svg'} alt={p.name} className="w-11 h-11 rounded-lg object-cover shadow-card" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-sm truncate">{p.name}</h3>
-                  <p className="text-xs text-muted-foreground">{p.song_count} songs</p>
+              <TabsContent value="playlists" className="mt-0 px-4 py-4">
+                <div className="overflow-hidden rounded-lg border border-border bg-card/60">
+                  {filteredPlaylists.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No matching playlists.</p> : filteredPlaylists.map((playlist, index) => (
+                    <ChartRow key={playlist.id} rank={index + 1} image={playlist.cover_url} title={playlist.name} subtitle={`${playlist.song_count || 0} songs`} metric="Playlist" onClick={() => navigate(`/playlist/${playlist.id}`)} />
+                  ))}
                 </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground/50" />
-              </div>
-            ))}
-          </div>
+                <Button type="button" variant="ghost" onClick={() => navigate('/charts/playlists')} className="mt-2 w-full justify-between text-sm text-primary">View all playlists <ChevronRight className="h-4 w-4" /></Button>
+              </TabsContent>
 
-          <SectionHeader icon={User} title="Top Artists" onViewAll={() => navigate('/charts/artists')} />
-          <div className="bg-card/50 rounded-xl mx-3 overflow-hidden divide-y divide-border/10 mb-4">
-            {fArtists.length === 0 && <p className="text-xs text-muted-foreground px-4 py-4">No matches.</p>}
-            {fArtists.slice(0, 5).map((a) => (
-              <div key={a.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40" onClick={() => navigate(`/profile/${a.id}`)}>
-                <img src={a.avatar_url || '/placeholder.svg'} alt={a.artist_name || 'Artist'} className="w-11 h-11 rounded-full object-cover border-2 border-primary/20 shadow-card" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-sm truncate">{a.artist_name || a.full_name || 'Unknown'}</h3>
-                  <p className="text-xs text-muted-foreground">Artist</p>
+              <TabsContent value="artists" className="mt-0 px-4 py-4">
+                <div className="overflow-hidden rounded-lg border border-border bg-card/60">
+                  {filteredArtists.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No matching artists.</p> : filteredArtists.map((artist, index) => (
+                    <ChartRow key={artist.id} rank={index + 1} image={artist.avatar_url} rounded title={artist.artist_name || artist.full_name || 'Unknown artist'} subtitle="Artist" metric={`${formatPlays(artist.total_plays)} plays`} onClick={() => navigate(`/profile/${artist.id}`)} />
+                  ))}
                 </div>
-                <span className="text-xs text-primary font-medium">{formatPlays(a.total_plays)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
+                <Button type="button" variant="ghost" onClick={() => navigate('/charts/artists')} className="mt-2 w-full justify-between text-sm text-primary">View all artists <ChevronRight className="h-4 w-4" /></Button>
+              </TabsContent>
+            </>
+          )}
+        </Tabs>
+      </main>
       <MobileBottomNav />
     </div>
   );

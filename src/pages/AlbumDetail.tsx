@@ -125,6 +125,13 @@ const AlbumDetail = () => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const formatPlays = (count?: number) => {
+    const value = count || 0;
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+    if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+    return value.toLocaleString();
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-music-bg">
@@ -180,7 +187,7 @@ const AlbumDetail = () => {
             <p className="text-sm text-music-text-muted mb-2">{album.description}</p>
           )}
           <p className="text-sm text-music-text-muted mb-3">
-            {songs.length} {songs.length === 1 ? 'song' : 'songs'}
+            {songs.length} {songs.length === 1 ? 'song' : 'songs'} · {formatPlays(album.play_count)} plays
           </p>
           {!isOwner && (
             <SupportArtistButton
@@ -228,7 +235,7 @@ const AlbumDetail = () => {
                       {song.title}
                     </p>
                     <p className="text-music-text-muted text-xs truncate">
-                      {song.artist}
+                      {song.artist || 'Unknown artist'} · {formatPlays(song.play_count)} plays
                     </p>
                   </div>
 

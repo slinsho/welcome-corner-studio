@@ -91,7 +91,16 @@ export default function Onboarding() {
           follower_id: user.id,
           following_id: id,
         }));
-        await supabase.from('follows').upsert(rows, { onConflict: 'follower_id,following_id' });
+        const { error: followError } = await supabase.from('follows').upsert(rows, { onConflict: 'follower_id,following_id' });
+        if (followError) throw followError;
+        try {
+          const { error: emailError } = await supabase.functions.invoke('email-event-notifications', {
+            body: { type: 'follow_created', followingUserIds: Array.from(followed) },
+          });
+          if (emailError) console.error('Could not send onboarding follower emails:', emailError);
+        } catch (emailError) {
+          console.error('Could not send onboarding follower emails:', emailError);
+        }
       }
 
       // CRITICAL: refresh context so Index.tsx doesn't bounce us back

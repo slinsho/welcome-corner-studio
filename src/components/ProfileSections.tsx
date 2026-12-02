@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Play, Music, Heart, List, Users, ExternalLink, Trash2, MoreVertical, ChevronRight } from 'lucide-react';
+import { Play, Music, Heart, List, Users, ExternalLink, Trash2, MoreVertical, ChevronRight, Video } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,6 +15,7 @@ interface SocialLink { platform: string; url: string; }
 interface Song { id: string; title: string; artist: string; cover_url?: string; play_count: number; audio_url?: string; }
 interface Album { id: string; title: string; cover_url?: string; play_count: number; genre?: string; }
 interface Playlist { id: string; name: string; cover_url?: string; song_count: number; }
+interface Reel { id: string; video_url: string; thumbnail_url?: string | null; caption?: string | null; duration: number; created_at: string; view_count?: number; }
 interface UserType { id: string; artist_name?: string; full_name?: string; avatar_url?: string; }
 
 interface ProfileSectionsProps {
@@ -22,6 +23,7 @@ interface ProfileSectionsProps {
   socialLinks: SocialLink[];
   songs: Song[];
   albums: Album[];
+  reels: Reel[];
   topTracks: Song[];
   playlists: Playlist[];
   likedSongs: Song[];
@@ -169,8 +171,10 @@ const EmptyState: React.FC<{ icon: React.ElementType; message: string }> = ({ ic
   </div>
 );
 
+const isImageReel = (url: string) => /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(url);
+
 const ProfileSections: React.FC<ProfileSectionsProps> = ({
-  profileData, socialLinks, songs, albums, topTracks, playlists, likedSongs, followers, following, onDataUpdate
+  profileData, socialLinks, songs, albums, reels, topTracks, playlists, likedSongs, followers, following, onDataUpdate
 }) => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -209,7 +213,7 @@ const ProfileSections: React.FC<ProfileSectionsProps> = ({
       {/* Tabs */}
       <Tabs defaultValue="music" className="w-full">
         <TabsList className="w-full h-9 bg-transparent border-b border-border rounded-none p-0 mb-4 gap-0">
-          {(['music', 'playlists', 'likes', 'social'] as const).map(tab => (
+          {(['music', 'playlists', 'reels', 'likes', 'social'] as const).map(tab => (
             <TabsTrigger key={tab} value={tab}
               className="flex-1 rounded-none border-b-2 border-transparent text-xs font-medium capitalize h-9
                 data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent
@@ -262,6 +266,38 @@ const ProfileSections: React.FC<ProfileSectionsProps> = ({
 
           {songs.length === 0 && albums.length === 0 && (
             <EmptyState icon={Music} message="No music uploaded yet" />
+          )}
+        </TabsContent>
+
+        <TabsContent value="reels" className="mt-0">
+          {reels.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3">
+              {reels.map((reel) => (
+                <div key={reel.id} className="overflow-hidden rounded-lg border border-border bg-card">
+                  {isImageReel(reel.video_url) ? (
+                    <img src={reel.video_url} alt={reel.caption || 'Creator reel'} className="w-full aspect-[9/16] object-cover" loading="lazy" />
+                  ) : (
+                    <video
+                      src={reel.video_url}
+                      poster={reel.thumbnail_url || undefined}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label={reel.caption || 'Creator reel'}
+                      className="w-full aspect-[9/16] object-cover bg-muted"
+                    />
+                  )}
+                  <div className="p-2">
+                    <p className="text-xs font-medium line-clamp-2">{reel.caption || 'Reel'}</p>
+                    <p className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Video className="h-3 w-3" /> {reel.duration}s · {(reel.view_count || 0).toLocaleString()} views
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon={Video} message="No public reels yet" />
           )}
         </TabsContent>
 
