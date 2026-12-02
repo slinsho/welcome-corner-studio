@@ -3,3 +3,9 @@
 - [x] Move the reel upload control so it no longer covers reel actions.
 - [x] Replace the reel page’s top navigation with its search field.
 - [x] Remove the app-logo image from page headers and the splash/login screens.
+- [ ] Restore song comments on the song playback page.
+- [ ] Redesign login and charts for a polished native-mobile feel.
+- [ ] Make reels persistent, enforce 60-second/50-MB upload limits, and show creator reels on profiles.
+- [ ] Fix playlist and album view/play counts so they update and display correctly.
+- [ ] Keep profile, notifications, and theme controls in one consistent navigation corner.
+- [ ] Explain how profile monthly listeners are counted and shown.
