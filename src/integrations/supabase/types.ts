@@ -2281,6 +2281,7 @@ export type Database = {
         Returns: number
       }
       purchase_room_ticket: { Args: { p_room_id: string }; Returns: boolean }
+      record_song_play: { Args: { p_song_id: string }; Returns: boolean }
       request_payout: {
         Args: {
           p_account_name: string
