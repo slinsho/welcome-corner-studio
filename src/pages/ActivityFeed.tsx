@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAudio } from '@/contexts/AudioContext';
-import Navigation from '@/components/Navigation';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -293,6 +292,15 @@ const ActivityFeed = () => {
     toast.success('Deleted');
   };
 
+  const handleUploadClick = () => {
+    if (!isVerified) {
+      toast.error('Only verified creators can post reels. Apply for verification first.');
+      navigate('/creator/verify');
+      return;
+    }
+    setShowUpload(true);
+  };
+
   const q = query.trim().toLowerCase();
   const filteredVideos = q
     ? videos.filter(v =>
@@ -305,20 +313,33 @@ const ActivityFeed = () => {
 
   return (
     <div className="min-h-screen bg-black">
-      <Navigation />
-
-      {/* Unified search overlay (floats over feed) */}
-      <div className="fixed top-14 left-0 right-0 z-30 px-3">
-        <div className="relative max-w-md mx-auto">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/70" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search reels, songs, creators…"
-            className="w-full bg-black/60 backdrop-blur border border-white/15 text-white placeholder:text-white/60 rounded-full pl-10 pr-9 py-2 text-sm focus:outline-none focus:border-primary/70"
-          />
-          {query && (
-            <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full flex items-center justify-center text-white/70 hover:text-white">✕</button>
+      {/* Search header replaces the standard navigation on the reel page */}
+      <div className="fixed inset-x-0 top-0 z-50 px-3 pt-safe pb-2 bg-black/70 backdrop-blur">
+        <div className="relative max-w-md mx-auto mt-2 flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/70" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search reels, songs, creators…"
+              className="w-full bg-black/60 backdrop-blur border border-white/15 text-white placeholder:text-white/60 rounded-full pl-10 pr-9 py-2 text-sm focus:outline-none focus:border-primary/70"
+            />
+            {query && (
+              <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full flex items-center justify-center text-white/70 hover:text-white">✕</button>
+            )}
+          </div>
+          {user && (
+            <Button
+              type="button"
+              variant="default"
+              size="icon"
+              onClick={handleUploadClick}
+              title={isVerified ? 'Post a reel' : 'Verification required'}
+              aria-label="Upload a reel"
+              className="h-10 w-10 shrink-0 rounded-full"
+            >
+              <Plus className="h-5 w-5" />
+            </Button>
           )}
         </div>
       </div>
@@ -330,7 +351,7 @@ const ActivityFeed = () => {
           <Play className="w-16 h-16 mb-3 opacity-30" />
           <p className="font-semibold mb-1">{q ? `No reels match “${query}”` : 'No videos yet'}</p>
           {!q && <p className="text-sm">Be the first to share a 40-second clip!</p>}
-          {user && !q && isVerified && <Button onClick={() => setShowUpload(true)} className="mt-4 gap-1.5"><Plus className="w-4 h-4" /> Upload video</Button>}
+          {user && !q && isVerified && <Button onClick={handleUploadClick} className="mt-4 gap-1.5"><Plus className="w-4 h-4" /> Upload video</Button>}
           {user && !q && !isVerified && <p className="text-xs mt-3 opacity-70">Verified creators only — apply in your profile.</p>}
         </div>
       ) : (
@@ -376,7 +397,7 @@ const ActivityFeed = () => {
               {/* Mute toggle — pushed below the search overlay so they never overlap */}
               <button
                 onClick={() => setMuted(m => !m)}
-                className="absolute top-28 right-3 w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white z-20"
+                className="absolute top-20 right-3 w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white z-20"
               >
                 {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
@@ -447,24 +468,6 @@ const ActivityFeed = () => {
             );
           })}
         </div>
-      )}
-
-      {/* Floating upload button — only verified creators can post reels */}
-      {user && (
-        <button
-          onClick={() => {
-            if (!isVerified) {
-              toast.error('Only verified creators can post reels. Apply for verification first.');
-              navigate('/creator/verify');
-              return;
-            }
-            setShowUpload(true);
-          }}
-          className="fixed bottom-36 right-4 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-2xl active:scale-95"
-          title={isVerified ? 'Post a reel' : 'Verification required'}
-        >
-          <Plus className="w-7 h-7" />
-        </button>
       )}
 
       <UploadVideoDialog open={showUpload} onClose={() => setShowUpload(false)} userId={user?.id} onUploaded={load} />

@@ -7,7 +7,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Mail, Lock, User, Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import SocialLoginButtons from '@/components/SocialLoginButtons';
-import Logo from '@/components/Logo';
 
 const Login = () => {
   const { user, signIn, signUp } = useAuth();
@@ -58,9 +57,6 @@ const Login = () => {
         <div className="w-full max-w-[420px]">
           {/* Brand mark */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center mb-6 px-3">
-              <Logo className="h-14" />
-            </div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-accent mb-3">
               Xenco · Liberia
             </p>

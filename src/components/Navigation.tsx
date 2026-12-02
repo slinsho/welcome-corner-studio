@@ -6,7 +6,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useNavigate } from "react-router-dom";
-import Logo from "@/components/Logo";
 import defaultAvatar from "@/assets/default-avatar.png";
 import UploadModal from "@/components/UploadModal";
 import NotificationDropdown from "@/components/NotificationDropdown";
@@ -24,15 +23,7 @@ const Navigation = () => {
   return (
     <nav className="sticky top-0 z-50 glass-heavy border-b border-border/10 pt-safe">
       <div className="px-4 py-2">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <div 
-            className="flex items-center gap-2 touch-feedback cursor-pointer" 
-            onClick={() => navigate('/')}
-          >
-            <Logo className="h-8" />
-          </div>
-
+        <div className="flex items-center justify-end">
           {/* Right Actions */}
           <div className="flex items-center gap-1">
             {/* Search icon removed on mobile — Home page has an inline search bar */}
