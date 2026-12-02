@@ -221,6 +221,7 @@ async function processBattleCreated(adminClient: ReturnType<typeof createClient>
 
 async function processFollowCreated(adminClient: ReturnType<typeof createClient>, callerId: string, followingUserIds: string[]) {
   const uniqueIds = [...new Set(followingUserIds)].filter((id) => id !== callerId);
+  if (uniqueIds.length === 0) return json({ error: 'A user cannot follow their own account.' }, 400);
   const { data: follows, error: followsError } = await adminClient
     .from('follows')
     .select('id, following_id')
@@ -246,7 +247,7 @@ async function processFollowCreated(adminClient: ReturnType<typeof createClient>
   const messages: OutgoingMessage[] = [];
   for (const follow of follows || []) {
     const recipient = userById.get(follow.following_id);
-    if (!validEmail(recipient?.email)) continue;
+    if (!recipient || !validEmail(recipient.email)) continue;
     const claimed = await claimEmailEvent(adminClient, `follow:${follow.id}`);
     if (!claimed) continue;
     messages.push({
@@ -272,12 +273,13 @@ async function processVerificationApproved(adminClient: ReturnType<typeof create
   }
   const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(verification.user_id);
   if (userError) throw userError;
-  if (!validEmail(userData.user?.email)) return json({ success: true, audience: 0, skipped: 1, sent: 0, failed: 0 });
+  const recipientEmail = userData.user?.email;
+  if (!validEmail(recipientEmail)) return json({ success: true, audience: 0, skipped: 1, sent: 0, failed: 0 });
   const claimed = await claimEmailEvent(adminClient, `verification:${verificationId}`);
   if (!claimed) return json({ success: true, duplicate: true, audience: 0, sent: 0, failed: 0 });
 
   const result = await sendMessages([{
-    to: userData.user.email,
+    to: recipientEmail,
     subject: 'Your creator account is verified',
     body: 'Your creator account has been approved and verified by the Xenco team. Your verified status is now active.\n\nOpen your creator studio: https://muzicc.lovable.app/creator',
   }]);
