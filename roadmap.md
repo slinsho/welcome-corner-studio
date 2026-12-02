@@ -9,3 +9,5 @@
 - [ ] Fix playlist and album view/play counts so they update and display correctly.
 - [ ] Keep profile, notifications, and theme controls in one consistent navigation corner.
 - [ ] Explain how profile monthly listeners are counted and shown.
+- [ ] Secure play recording, set the reel storage cap, and complete the approved playback, reel, count, and mobile fixes.
+- [ ] Send Gmail notifications for new battles, new followers, and approved creator verification.
