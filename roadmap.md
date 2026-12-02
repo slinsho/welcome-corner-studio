@@ -1,2 +1,5 @@
 - [x] Remove daily coin, Lib-Tube/video/Shorts, rooms, and collaboration features from routes and visible interfaces.
 - [x] Verify remaining navigation and feature references, then check the app preview and build logs.
+- [ ] Move the reel upload control so it no longer covers reel actions.
+- [ ] Replace the reel page’s top navigation with its search field.
+- [ ] Remove the app-logo image from page headers and the splash/login screens.
