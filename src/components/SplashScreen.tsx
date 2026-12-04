@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Logo from '@/components/Logo';
 
 const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
   const [fadeOut, setFadeOut] = useState(false);
@@ -33,8 +34,7 @@ const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
 
       {/* Text */}
       <div className={`relative z-10 mt-0 text-center transition-all duration-700 ${textVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
-        <h1 className="text-3xl font-bold text-foreground tracking-wider">L-Music</h1>
-        <p className="text-sm text-muted-foreground mt-1 tracking-widest uppercase">Feel the beat</p>
+        <Logo className="h-16 w-72" />
       </div>
 
       {/* Loading bar */}
