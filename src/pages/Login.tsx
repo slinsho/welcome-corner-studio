@@ -44,7 +44,7 @@ const Login = () => {
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col px-5 pt-safe">
         <header className="flex items-center justify-between border-b border-border/50 py-4">
-          <span className="text-xs font-bold uppercase text-primary">Xenco · Liberia</span>
+          <span className="text-xs font-bold uppercase text-primary">Liberian · Music</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/')} className="h-9 px-3 text-sm text-muted-foreground">
             Back
           </Button>
