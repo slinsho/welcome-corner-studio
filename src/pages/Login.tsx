@@ -128,7 +128,7 @@ const Login = () => {
   return (
     <div className="dark min-h-[100svh] bg-background text-foreground">
       <main className="mx-auto flex min-h-[100svh] w-full max-w-[520px] flex-col overflow-hidden bg-background">
-        <section className="relative h-[48svh] min-h-[320px] max-h-[460px] shrink-0 overflow-hidden">
+        <section className="relative h-[44svh] min-h-[280px] max-h-[460px] shrink-0 overflow-hidden">
           <img
             src={loginStageAsset.url}
             alt="Singer performing under warm stage lights"
@@ -162,30 +162,32 @@ const Login = () => {
               <div>
                 <h2 className="mb-4 text-xl font-semibold">Set a new password</h2>
                 <form onSubmit={handlePasswordUpdate} className="space-y-4">
-                  <AuthField label="New password" icon={<Lock className="auth-icon" />}>
+                  <AuthField id="recovery-password" label="New password" icon={<Lock />}>
                     <Input
+                      id="recovery-password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       placeholder="At least 6 characters"
                       minLength={6}
                       value={recoveryData.password}
                       onChange={(event) => setRecoveryData((current) => ({ ...current, password: event.target.value }))}
-                      className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 pr-12 focus-visible:ring-1 focus-visible:ring-ring"
+                      className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 pr-12 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                       required
                     />
                     <Button type="button" variant="ghost" size="icon" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((value) => !value)} className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-muted-foreground">
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                   </AuthField>
-                  <AuthField label="Confirm password" icon={<Lock className="auth-icon" />}>
+                  <AuthField id="recovery-confirm-password" label="Confirm password" icon={<Lock />}>
                     <Input
+                      id="recovery-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       placeholder="Enter it again"
                       minLength={6}
                       value={recoveryData.confirmPassword}
                       onChange={(event) => setRecoveryData((current) => ({ ...current, confirmPassword: event.target.value }))}
-                      className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 pr-12 focus-visible:ring-1 focus-visible:ring-ring"
+                      className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 pr-12 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                       required
                     />
                     <Button type="button" variant="ghost" size="icon" aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'} onClick={() => setShowConfirmPassword((value) => !value)} className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-muted-foreground">
@@ -211,25 +213,27 @@ const Login = () => {
 
                 <TabsContent value="login" className="mt-0 space-y-4">
                   <form onSubmit={handleSignIn} className="space-y-3.5">
-                    <AuthField label="Email" icon={<Mail className="auth-icon" />}>
+                    <AuthField id="login-email" label="Email address" icon={<Mail />}>
                       <Input
+                        id="login-email"
                         type="email"
                         autoComplete="email"
                         placeholder="you@example.com"
                         value={signInData.email}
                         onChange={(event) => setSignInData((current) => ({ ...current, email: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                         required
                       />
                     </AuthField>
-                    <AuthField label="Password" icon={<Lock className="auth-icon" />}>
+                    <AuthField id="login-password" label="Password" icon={<Lock />}>
                       <Input
+                        id="login-password"
                         type={showPassword ? 'text' : 'password'}
                         autoComplete="current-password"
                         placeholder="Enter your password"
                         value={signInData.password}
                         onChange={(event) => setSignInData((current) => ({ ...current, password: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 pr-12 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 pr-12 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                         required
                       />
                       <Button type="button" variant="ghost" size="icon" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((value) => !value)} className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-muted-foreground">
@@ -251,59 +255,64 @@ const Login = () => {
 
                 <TabsContent value="signup" className="mt-0 space-y-4">
                   <form onSubmit={handleSignUp} className="space-y-3.5">
-                    <AuthField label="Username" icon={<User className="auth-icon" />}>
+                    <AuthField id="signup-username" label="Username" icon={<User />}>
                       <Input
+                        id="signup-username"
                         placeholder="@you"
                         autoComplete="username"
                         value={signUpData.username}
                         onChange={(event) => setSignUpData((current) => ({ ...current, username: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                       />
                     </AuthField>
-                    <AuthField label="Full name" icon={<User className="auth-icon" />}>
+                    <AuthField id="signup-full-name" label="Full name" icon={<User />}>
                       <Input
+                        id="signup-full-name"
                         placeholder="Your name"
                         autoComplete="name"
                         value={signUpData.fullName}
                         onChange={(event) => setSignUpData((current) => ({ ...current, fullName: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                       />
                     </AuthField>
-                    <AuthField label="Email" icon={<Mail className="auth-icon" />}>
+                    <AuthField id="signup-email" label="Email address" icon={<Mail />}>
                       <Input
+                        id="signup-email"
                         type="email"
                         autoComplete="email"
                         placeholder="you@example.com"
                         value={signUpData.email}
                         onChange={(event) => setSignUpData((current) => ({ ...current, email: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                         required
                       />
                     </AuthField>
-                    <AuthField label="Password" icon={<Lock className="auth-icon" />}>
+                    <AuthField id="signup-password" label="Password" icon={<Lock />}>
                       <Input
+                        id="signup-password"
                         type={showPassword ? 'text' : 'password'}
                         autoComplete="new-password"
                         placeholder="At least 6 characters"
                         minLength={6}
                         value={signUpData.password}
                         onChange={(event) => setSignUpData((current) => ({ ...current, password: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 pr-12 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 pr-12 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                         required
                       />
                       <Button type="button" variant="ghost" size="icon" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((value) => !value)} className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-muted-foreground">
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </Button>
                     </AuthField>
-                    <AuthField label="Confirm password" icon={<Lock className="auth-icon" />}>
+                    <AuthField id="signup-confirm-password" label="Confirm password" icon={<Lock />}>
                       <Input
+                        id="signup-confirm-password"
                         type={showConfirmPassword ? 'text' : 'password'}
                         autoComplete="new-password"
                         placeholder="Enter it again"
                         minLength={6}
                         value={signUpData.confirmPassword}
                         onChange={(event) => setSignUpData((current) => ({ ...current, confirmPassword: event.target.value }))}
-                        className="h-12 rounded-lg border-border/70 bg-card/80 pl-11 pr-12 focus-visible:ring-1 focus-visible:ring-ring"
+                        className="h-11 rounded-xl border-border/80 bg-secondary/70 pl-11 pr-12 text-sm placeholder:text-muted-foreground/80 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
                         required
                       />
                       <Button type="button" variant="ghost" size="icon" aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'} onClick={() => setShowConfirmPassword((value) => !value)} className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-muted-foreground">
@@ -329,11 +338,13 @@ const Login = () => {
   );
 };
 
-const AuthField = ({ label, icon, children }: { label: string; icon: React.ReactNode; children: React.ReactNode }) => (
+const AuthField = ({ id, label, icon, children }: { id: string; label: string; icon: React.ReactNode; children: React.ReactNode }) => (
   <div className="space-y-1.5">
-    <Label className="text-[11px] font-medium text-muted-foreground">{label}</Label>
+    <Label htmlFor={id} className="text-xs font-medium text-foreground/75">{label}</Label>
     <div className="relative">
-      {icon}
+      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground [&>svg]:h-4 [&>svg]:w-4">
+        {icon}
+      </span>
       {children}
     </div>
   </div>

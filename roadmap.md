@@ -1,13 +1,7 @@
-- [x] Remove daily coin, Lib-Tube/video/Shorts, rooms, and collaboration features from routes and visible interfaces.
-- [x] Verify remaining navigation and feature references, then check the app preview and build logs.
-- [x] Move the reel upload control so it no longer covers reel actions.
-- [x] Replace the reel page’s top navigation with its search field.
-- [x] Remove the app-logo image from page headers and the splash/login screens.
-- [ ] Restore song comments on the song playback page.
-- [ ] Redesign login and charts for a polished native-mobile feel.
-- [ ] Make reels persistent, enforce 60-second/50-MB upload limits, and show creator reels on profiles.
-- [ ] Fix playlist and album view/play counts so they update and display correctly.
-- [ ] Keep profile, notifications, and theme controls in one consistent navigation corner.
-- [ ] Explain how profile monthly listeners are counted and shown.
-- [ ] Secure play recording, set the reel storage cap, and complete the approved playback, reel, count, and mobile fixes.
-- [ ] Send Gmail notifications for new battles, new followers, and approved creator verification.
+- [x] Remove the requested app sections and restore the logo only on the splash screen.
+- [x] Fix song comments, playback counts, playlist/album counts, reel persistence and limits, and profile reel visibility.
+- [x] Keep navigation controls consistent and redesign login and charts for mobile.
+- [x] Secure play recording, set the reel storage cap, and deploy event email notifications.
+- [x] Refine login and sign-up fields; verify both modes, charts, the preview build, and reel-limit tests.
+- [x] Explain that profile monthly listeners show a stored value; the app does not calculate unique monthly listeners.
+- [ ] Run a controlled end-to-end email test; avoid triggering a battle broadcast to every user without a test audience.
