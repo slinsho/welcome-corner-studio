@@ -1,717 +1,404 @@
-import { Button } from "@/components/ui/button";
-import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { ChevronRight, ChevronLeft, Sparkles, ListMusic, Clock, Users, Album as AlbumIcon, Star, Shuffle, Play, Pause, BadgeCheck, Heart, MoreVertical, Share2, Plus, TrendingUp } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import UploadModal from "./UploadModal";
-import { Badge } from "@/components/ui/badge";
-import { useAudio } from "@/contexts/AudioContext";
-import StoriesStrip from "./StoriesStrip";
-import MadeInLiberiaChart from "./MadeInLiberiaChart";
-import { optimizedImage } from "@/lib/imageOptimization";
-import { useUnifiedSearch } from "@/hooks/useUnifiedSearch";
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, ChevronRight, MapPin, Music2, Play, Shuffle, Swords, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { useAudio } from '@/contexts/AudioContext';
+import { useDailyMixes } from '@/hooks/useListenHistory';
+import { optimizedImage } from '@/lib/imageOptimization';
+import StoriesStrip from './StoriesStrip';
+import homeArtistImage from '@/assets/monrovia-home-artist.jpg';
 
-interface Song {
+interface HomeAlbum {
   id: string;
   title: string;
-  artist?: string;
-  cover_url?: string;
-  audio_url?: string;
-  play_count: number;
-  duration?: number;
-  genre?: string;
-}
-
-interface Album {
-  id: string;
-  title: string;
-  cover_url?: string;
-  user_id: string;
-  genre?: string;
+  cover_url: string | null;
+  genre: string | null;
   play_count: number;
 }
 
-interface Playlist {
+interface HomeSong {
+  id: string;
+  title: string;
+  artist?: string | null;
+  cover_url?: string | null;
+  audio_url?: string | null;
+  genre?: string | null;
+}
+
+interface HomeBattleRow {
+  id: string;
+  song_a_id: string;
+  song_b_id: string;
+  song_a_votes: number;
+  song_b_votes: number;
+  status: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_settled: boolean | null;
+}
+
+interface HomeBattle extends HomeBattleRow {
+  song_a: HomeSong | null;
+  song_b: HomeSong | null;
+}
+
+interface DailyMixCard {
   id: string;
   name: string;
-  cover_url?: string;
-  user_id: string;
+  genre: string;
+  songs: HomeSong[];
+  cover_urls: (string | null)[];
 }
 
-interface Profile {
-  id: string;
-  artist_name?: string;
-  full_name?: string;
-  avatar_url?: string;
-  total_plays: number;
-  is_verified?: boolean;
-}
-
-interface Promotion {
-  id: string;
-  content_id: string;
-}
-
-const trackPromotionViews = async (promotions: Promotion[]) => {
-  if (promotions.length === 0) return;
-  for (const promotion of promotions) {
-    await supabase.rpc('increment_promotion_views' as any, { promotion_id: promotion.id });
-  }
-};
-
-const trackPromotionClick = async (promotionId: string) => {
-  await supabase.rpc('increment_promotion_clicks' as any, { promotion_id: promotionId });
-};
+const genreTiles = [
+  { name: 'Hipco', genre: 'hipco', note: 'Street rap in Liberian English', accent: 'bg-primary', style: 'bg-primary text-primary-foreground' },
+  { name: 'Gbema', genre: 'gbema', note: 'Rooted in Gola drums', accent: 'bg-destructive', style: 'bg-destructive/10 text-foreground' },
+  { name: 'Trapco', genre: 'trapco', note: 'Hipco on trap beats', accent: 'bg-liberia-blue', style: 'bg-liberia-blue/20 text-foreground' },
+  { name: 'Gospel', genre: 'gospel', note: 'Sunday choirs, Monday heat', accent: 'bg-foreground', style: 'bg-foreground/10 text-foreground' },
+];
 
 const MainContent = () => {
-  const [songsForYou, setSongsForYou] = useState<Song[]>([]);
-  const [albumsForYou, setAlbumsForYou] = useState<Album[]>([]);
-  const [playlistsForYou, setPlaylistsForYou] = useState<Playlist[]>([]);
-  const [newlyAdded, setNewlyAdded] = useState<Song[]>([]);
-  const [accountsForYou, setAccountsForYou] = useState<Profile[]>([]);
-  const [trendingSongs, setTrendingSongs] = useState<Song[]>([]);
-  const [recentlyPlayed, setRecentlyPlayed] = useState<Song[]>([]);
-  const [promotions, setPromotions] = useState<Promotion[]>([]);
-  const [promotedSongIds, setPromotedSongIds] = useState<Set<string>>(new Set());
-  const [likedSongs, setLikedSongs] = useState<Set<string>>(new Set());
+  const [albums, setAlbums] = useState<HomeAlbum[]>([]);
+  const [liveBattle, setLiveBattle] = useState<HomeBattle | null>(null);
+  const [mixes, setMixes] = useState<DailyMixCard[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedGenre, setSelectedGenre] = useState<string>('all');
-  const [showUploadModal, setShowUploadModal] = useState(false);
-  const [viewsTracked, setViewsTracked] = useState(false);
-  const [heroBanners, setHeroBanners] = useState<string[]>([]);
-  const [bannerIndex, setBannerIndex] = useState(0);
-  const [discoverCards, setDiscoverCards] = useState<{ id: string; title: string; emoji: string; link_path: string; description: string | null }[]>([]);
-  const [trendingPage, setTrendingPage] = useState(0);
-  const trendingScrollerRef = useRef<HTMLDivElement>(null);
-  const { query: searchQuery } = useUnifiedSearch();
-  const [swipeHintDismissed, setSwipeHintDismissed] = useState(false);
-  const { user } = useAuth();
+  const { generateMixes } = useDailyMixes();
+  const { playSong } = useAudio();
   const navigate = useNavigate();
-  const { playSong, currentSong, isPlaying, togglePlay, addToQueue } = useAudio();
 
   useEffect(() => {
-    // Load all hero banners from storage (admin-managed)
-    supabase.storage.from('song-covers').list('hero-banners', { limit: 20 }).then(({ data }) => {
-      const urls = (data || [])
-        .filter(f => f.name !== '.emptyFolderPlaceholder')
-        .map(f => supabase.storage.from('song-covers').getPublicUrl(`hero-banners/${f.name}`).data.publicUrl);
-      if (urls.length > 0) setHeroBanners(urls);
-      else {
-        const saved = localStorage.getItem('hero_banner_url');
-        if (saved) setHeroBanners([saved]);
-      }
-    });
-    supabase.from('discover_cards').select('*').eq('is_active', true).order('position').then(({ data }) => {
-      setDiscoverCards((data as any[]) || []);
-    });
-  }, []);
+    let active = true;
 
-  // Rotate banners with fade
-  useEffect(() => {
-    if (heroBanners.length < 2) return;
-    const t = setInterval(() => setBannerIndex(i => (i + 1) % heroBanners.length), 5000);
-    return () => clearInterval(t);
-  }, [heroBanners]);
-
-  useEffect(() => { loadAllSections(); }, [user, selectedGenre]);
-
-  useEffect(() => {
-    if (!viewsTracked && promotions.length > 0 && !loading) {
-      trackPromotionViews(promotions);
-      setViewsTracked(true);
-    }
-  }, [promotions, loading, viewsTracked]);
-
-  const getPromotionId = (songId: string): string | null => {
-    const promo = promotions.find(p => p.content_id === songId);
-    return promo ? promo.id : null;
-  };
-
-  const handleSongClick = async (songId: string) => {
-    const promotionId = getPromotionId(songId);
-    if (promotionId) trackPromotionClick(promotionId);
-    navigate(`/song/${songId}`);
-  };
-
-  const handlePlaySong = (song: Song, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (currentSong?.id === song.id) {
-      togglePlay();
-    } else if (song.audio_url) {
-      playSong({ id: song.id, title: song.title, artist: song.artist, cover_url: song.cover_url, audio_url: song.audio_url });
-    }
-  };
-
-  const shuffleArray = <T,>(array: T[]): T[] => {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
-  };
-
-  const loadAllSections = async () => {
-    try {
+    const loadHomeContent = async () => {
       setLoading(true);
-      const [promotionsResult, userGenresResult, historyResult] = await Promise.all([
-        supabase.from('promotions').select('id, content_id').eq('content_type', 'song').eq('status', 'active').gt('end_date', new Date().toISOString()),
-        user ? supabase.from('likes').select('song_id').eq('user_id', user.id) : Promise.resolve({ data: null }),
-        user ? supabase.from('listen_history').select('song_id').eq('user_id', user.id).order('listened_at', { ascending: false }).limit(10) : Promise.resolve({ data: null }),
-      ]);
+      try {
+        const [albumResult, battleResult, generatedMixes] = await Promise.all([
+          supabase
+            .from('albums')
+            .select('id, title, cover_url, genre, play_count')
+            .order('play_count', { ascending: false })
+            .limit(10),
+          supabase
+            .from('battles')
+            .select('id, song_a_id, song_b_id, song_a_votes, song_b_votes, status, starts_at, ends_at, is_settled')
+            .eq('status', 'active')
+            .order('created_at', { ascending: false })
+            .limit(10),
+          generateMixes(),
+        ]);
 
-      const promoList = promotionsResult.data || [];
-      setPromotions(promoList);
-      const promotedIds = new Set(promoList.map(p => p.content_id));
-      setPromotedSongIds(promotedIds);
-      if (userGenresResult.data) {
-        setLikedSongs(new Set((userGenresResult.data as any[]).map(l => l.song_id)));
-      }
+        if (!active) return;
+        setAlbums((albumResult.data as HomeAlbum[] | null) || []);
+        setMixes((generatedMixes as DailyMixCard[]) || []);
 
-      let userGenres: string[] = [];
-      if (userGenresResult.data && userGenresResult.data.length > 0) {
-        const songIds = userGenresResult.data.map(l => l.song_id);
-        const { data: songs } = await supabase.from('songs').select('genre').in('id', songIds);
-        userGenres = [...new Set(songs?.map(s => s.genre).filter(Boolean) as string[])];
-      }
+        const now = Date.now();
+        const currentBattle = ((battleResult.data as HomeBattleRow[] | null) || []).find((battle) => {
+          const startedAt = battle.starts_at ? new Date(battle.starts_at).getTime() : 0;
+          const endsAt = battle.ends_at ? new Date(battle.ends_at).getTime() : Number.POSITIVE_INFINITY;
+          return battle.status === 'active' && !battle.is_settled && startedAt <= now && endsAt > now;
+        });
 
-      const thirtyDaysAgoIso = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      let songsQuery = supabase.from('songs').select('id, title, artist, cover_url, audio_url, play_count, duration, genre, user_id').is('album_id', null).order('play_count', { ascending: false }).limit(20);
-      let newQuery: any = (supabase.from('songs') as any).select('id, title, artist, cover_url, audio_url, play_count, duration, genre, user_id').is('album_id', null).eq('is_published', true).gte('created_at', thirtyDaysAgoIso).order('created_at', { ascending: false }).limit(20);
-
-      if (selectedGenre !== 'all') {
-        songsQuery = songsQuery.ilike('genre', `%${selectedGenre}%`);
-        newQuery = newQuery.ilike('genre', `%${selectedGenre}%`);
-      } else if (userGenres.length > 0) {
-        songsQuery = songsQuery.in('genre', userGenres);
-        // New Releases should always show every new upload regardless of taste profile
-      }
-
-      const [recommendedResult, albumsResult, playlistsResult, newSongsResult, profilesResult, trendingResult] = await Promise.all([
-        songsQuery,
-        supabase.from('albums').select('id, title, cover_url, user_id, genre, play_count').order('play_count', { ascending: false }).limit(20),
-        supabase.from('playlists').select('id, name, cover_url, user_id').eq('is_public', true).order('created_at', { ascending: false }).limit(20),
-        newQuery,
-        supabase.from('profiles').select('id, artist_name, full_name, avatar_url, total_plays, is_verified').order('total_plays', { ascending: false }).limit(20),
-        selectedGenre !== 'all'
-          ? supabase.from('songs').select('id, title, artist, cover_url, audio_url, play_count, duration, user_id').is('album_id', null).ilike('genre', `%${selectedGenre}%`).order('play_count', { ascending: false }).limit(30)
-          : supabase.from('songs').select('id, title, artist, cover_url, audio_url, play_count, duration, user_id').is('album_id', null).order('play_count', { ascending: false }).limit(30),
-      ]);
-
-      // Songs For You — keep ranked by play_count (popularity-first); promoted entries pinned to the top
-      const promoted = (recommendedResult.data || []).filter(s => promotedIds.has(s.id));
-      const nonPromoted = (recommendedResult.data || []).filter(s => !promotedIds.has(s.id));
-      setSongsForYou([...promoted, ...nonPromoted].slice(0, 8));
-      setAlbumsForYou((albumsResult.data || []).slice(0, 8));
-      setPlaylistsForYou((playlistsResult.data || []).slice(0, 8));
-      // New Releases — strictly newest first, never shuffled
-      const promotedNew = (newSongsResult.data || []).filter(s => promotedIds.has(s.id));
-      const nonPromotedNew = (newSongsResult.data || []).filter(s => !promotedIds.has(s.id));
-      setNewlyAdded([...promotedNew, ...nonPromotedNew].slice(0, 8));
-      setAccountsForYou((profilesResult.data || []).slice(0, 8));
-      // Trending — strictly ranked by play_count desc; promoted songs pinned on top
-      const promotedTrending = (trendingResult.data || []).filter(s => promotedIds.has(s.id));
-      const nonPromotedTrending = (trendingResult.data || []).filter(s => !promotedIds.has(s.id));
-      setTrendingSongs([...promotedTrending, ...nonPromotedTrending].slice(0, 24));
-
-      if (historyResult.data && historyResult.data.length > 0) {
-        const historySongIds = historyResult.data.map(h => h.song_id);
-        const { data: historySongs } = await supabase.from('songs').select('id, title, artist, cover_url, audio_url, play_count, duration, genre, user_id').in('id', historySongIds);
-        if (historySongs) {
-          const songMap = new Map(historySongs.map(s => [s.id, s]));
-          const ordered = historySongIds.map(id => songMap.get(id)).filter(Boolean) as Song[];
-          setRecentlyPlayed(ordered);
+        if (!currentBattle) {
+          setLiveBattle(null);
+          return;
         }
+
+        const songIds = [currentBattle.song_a_id, currentBattle.song_b_id];
+        const { data: songs } = await supabase
+          .from('songs')
+          .select('id, title, artist, cover_url, audio_url, genre')
+          .in('id', songIds);
+        if (!active) return;
+
+        const songMap = new Map((songs || []).map((song) => [song.id, song]));
+        setLiveBattle({
+          ...currentBattle,
+          song_a: songMap.get(currentBattle.song_a_id) || null,
+          song_b: songMap.get(currentBattle.song_b_id) || null,
+        });
+      } catch (error) {
+        console.error('Error loading home content:', error);
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch (error) {
-      console.error('Error loading sections:', error);
-    } finally {
-      setLoading(false);
-    }
+    };
+
+    loadHomeContent();
+    return () => { active = false; };
+  }, [generateMixes]);
+
+  const playMix = (mix: DailyMixCard) => {
+    const playableSongs = mix.songs.flatMap((song) => song.audio_url ? [{
+      id: song.id,
+      title: song.title,
+      artist: song.artist || undefined,
+      cover_url: song.cover_url || undefined,
+      audio_url: song.audio_url,
+    }] : []);
+    const firstSong = playableSongs[0];
+    if (firstSong) playSong(firstSong, playableSongs);
   };
 
   const formatPlays = (count: number) => {
-    if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
-    if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
-    return count.toString();
+    if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
+    if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`;
+    return `${count}`;
   };
 
-  const SongRow = ({ song, index }: { song: Song; index: number }) => {
-    const isPromoted = promotedSongIds.has(song.id);
-    const isCurrent = currentSong?.id === song.id;
-    return (
-      <div 
-        className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40 active:bg-muted/60 transition-smooth touch-feedback"
-        onClick={() => handleSongClick(song.id)}
-      >
-        <span className="text-xs text-muted-foreground w-5 text-center font-bold tabular-nums">{index + 1}</span>
-        <img src={optimizedImage(song.cover_url, 96)} alt={song.title} width={44} height={44} loading="lazy" decoding="async" className="w-11 h-11 rounded-lg object-cover flex-shrink-0 shadow-card" />
-        <div className="flex-1 min-w-0">
-          <h4 className={`text-sm font-semibold truncate ${isCurrent ? 'text-primary' : 'text-foreground'}`}>{song.title}</h4>
-          <p className="text-xs text-muted-foreground truncate">{song.artist || "Unknown"} · {formatPlays(song.play_count)}</p>
-        </div>
-        {isPromoted && (
-          <Badge className="bg-primary/15 text-primary text-[9px] px-1.5 py-0 border-0">
-            <Star className="h-2.5 w-2.5 mr-0.5 fill-current" /> Ad
-          </Badge>
-        )}
-        <button onClick={(e) => handlePlaySong(song, e)} className="h-9 w-9 rounded-full flex items-center justify-center bg-primary/10 hover:bg-primary/20 transition-smooth flex-shrink-0">
-          {isCurrent && isPlaying ? (
-            <Pause className="h-3.5 w-3.5 text-primary" />
-          ) : (
-            <Play className="h-3.5 w-3.5 text-primary ml-0.5" />
-          )}
-        </button>
-      </div>
-    );
-  };
+  const totalVotes = liveBattle ? liveBattle.song_a_votes + liveBattle.song_b_votes : 0;
+  const votePercent = totalVotes === 0 || !liveBattle
+    ? 50
+    : Math.round((liveBattle.song_a_votes / totalVotes) * 100);
 
-  const AlbumRow = ({ album, index }: { album: Album; index: number }) => (
-    <div 
-      className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40 active:bg-muted/60 transition-smooth touch-feedback"
-      onClick={() => navigate(`/album/${album.id}`)}
-    >
-      <span className="text-xs text-muted-foreground w-5 text-center font-bold tabular-nums">{index + 1}</span>
-      <img src={optimizedImage(album.cover_url, 96)} alt={album.title} width={44} height={44} loading="lazy" decoding="async" className="w-11 h-11 rounded-lg object-cover flex-shrink-0 shadow-card" />
-      <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-semibold text-foreground truncate">{album.title}</h4>
-        <p className="text-xs text-muted-foreground truncate">{album.genre || 'Album'} · {formatPlays(album.play_count)} plays</p>
-      </div>
-      <ChevronRight className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
+  const renderBattleSong = (song: HomeSong, isRight: boolean) => (
+    <div className={`min-w-0 ${isRight ? 'text-right' : 'text-left'}`}>
+      <img
+        src={optimizedImage(song.cover_url, 192)}
+        alt={song.title}
+        className={`mb-2 h-16 w-16 rounded-full border-2 object-cover sm:h-20 sm:w-20 ${isRight ? 'ml-auto border-border' : 'border-primary'}`}
+        loading="lazy"
+      />
+      <p className="truncate text-sm font-bold text-foreground">{song.artist || song.title}</p>
+      <p className="truncate text-xs text-muted-foreground">{song.title}</p>
     </div>
   );
-
-  const PlaylistRow = ({ playlist }: { playlist: Playlist }) => (
-    <div 
-      className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/40 active:bg-muted/60 transition-smooth touch-feedback"
-      onClick={() => navigate(`/playlist/${playlist.id}`)}
-    >
-      <img src={optimizedImage(playlist.cover_url, 96)} alt={playlist.name} width={44} height={44} loading="lazy" decoding="async" className="w-11 h-11 rounded-lg object-cover flex-shrink-0 shadow-card" />
-      <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-semibold text-foreground truncate">{playlist.name}</h4>
-        <p className="text-xs text-muted-foreground truncate">Playlist</p>
-      </div>
-      <ChevronRight className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
-    </div>
-  );
-
-  const SectionHeader = ({ title, onViewAll }: { title: string; onViewAll: () => void }) => (
-    <div className="flex items-center justify-between px-4 mb-1 mt-5">
-      <h2 className="text-base font-bold text-foreground">{title}</h2>
-      <button onClick={onViewAll} className="text-xs text-primary font-semibold flex items-center gap-0.5">
-        See all <ChevronRight className="h-3 w-3" />
-      </button>
-    </div>
-  );
-
-  const SkeletonRows = ({ count = 4 }: { count?: number }) => (
-    <div className="px-4 space-y-2">
-      {[...Array(count)].map((_, i) => (
-        <div key={i} className="flex items-center gap-3 animate-pulse py-2.5">
-          <div className="w-5 h-3 bg-muted rounded" />
-          <div className="w-11 h-11 bg-muted rounded-lg" />
-          <div className="flex-1"><div className="h-3.5 bg-muted rounded w-2/3 mb-1.5" /><div className="h-3 bg-muted rounded w-1/3" /></div>
-        </div>
-      ))}
-    </div>
-  );
-
-
 
   return (
-    <div className="flex-1 w-full pb-4">
-      {/* Hero Banner with cross-fade */}
-      <div className="relative w-full h-[26vh] min-h-[170px] max-h-[200px] overflow-hidden bg-muted">
-        {heroBanners.length === 0 ? (
-          <img src="/placeholder.svg" alt="L-Music" className="w-full h-full object-cover" loading="eager" />
-        ) : (
-          heroBanners.map((url, i) => (
+    <main className="min-w-0 flex-1">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 pb-32 pt-1 lg:space-y-8 lg:px-8 lg:pb-10">
+        {/* 1. Stories */}
+        <StoriesStrip />
+
+        {/* 2. Sound of Liberia hero */}
+        <section aria-labelledby="liberia-hero-title">
+          <div className="relative isolate min-h-[270px] overflow-hidden rounded-xl border border-border/70 bg-card sm:min-h-[320px] lg:min-h-[360px]">
             <img
-              key={url}
-              src={optimizedImage(url, 480, 70)}
-              alt="L-Music"
-              width={480}
-              height={240}
-              {...({ fetchpriority: i === 0 ? 'high' : 'low' } as any)}
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
-              style={{ opacity: i === bannerIndex ? 1 : 0 }}
-              loading={i === 0 ? 'eager' : 'lazy'}
+              src={homeArtistImage}
+              alt="Liberian vocalist performing live in Monrovia"
+              className="absolute inset-0 h-full w-full object-cover object-[66%_center]"
+              loading="eager"
             />
-          ))
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
-        <div className="absolute bottom-4 left-4 right-4">
-          <h2 className="text-xl font-extrabold text-foreground mb-0.5 leading-tight">Good vibes <span className="text-primary">today</span></h2>
-          <p className="text-xs text-muted-foreground mb-2">Discover your next favorite song</p>
-          <button
-            onClick={() => navigate('/browse')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-primary active:scale-95 transition-transform"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" /> LISTEN NOW
-          </button>
-        </div>
-      </div>
-
-      {/* Discover - merged Featured Services + Discover (no descriptions) */}
-      <section className="px-4 mt-5">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-base font-bold text-foreground">Discover</h2>
-          <button onClick={() => navigate('/browse')} className="text-xs text-primary font-semibold">See all</button>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { icon: '🏆', title: 'Top Charts', path: '/leaderboard' },
-            { icon: '⚔️', title: 'Battles', path: '/battles' },
-            { icon: '📰', title: 'Feed', path: '/feed' },
-          ].map((s) => (
-            <button
-              key={s.title}
-              onClick={() => navigate(s.path)}
-              className="flex flex-col items-center justify-center gap-1 py-3 rounded-xl bg-card border border-border/30 active:scale-[0.97] transition-transform"
-            >
-              <span className="text-xl leading-none">{s.icon}</span>
-              <span className="text-[10px] font-semibold text-foreground">{s.title}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Stories */}
-      <StoriesStrip />
-
-      {/* Quick Action Chips */}
-      <div className="flex gap-2 px-4 py-3 overflow-x-auto scrollbar-hide">
-        {['All', 'Hipco', 'Gbema', 'Afrobeats', 'Gospel', 'R&B', 'Trapco', 'Reggae', 'Dancehall', 'Hip-Hop', 'Drill', 'Amapiano', 'Soul'].map((tag) => (
-          <button 
-            key={tag} 
-            onClick={() => setSelectedGenre(tag === 'All' ? 'all' : tag)}
-            className={`flex-none px-3.5 py-1.5 rounded-full text-xs font-semibold transition-smooth whitespace-nowrap border ${
-              (selectedGenre === 'all' && tag === 'All') || selectedGenre === tag
-                ? 'bg-primary text-primary-foreground border-primary shadow-primary'
-                : 'bg-secondary text-secondary-foreground border-border/30'
-            }`}
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
-
-      {/* Made in Liberia This Week */}
-      <MadeInLiberiaChart />
-
-      {/* Recently Played */}
-      {recentlyPlayed.length > 0 && (
-        <section>
-          <SectionHeader title="Recently Played" onViewAll={() => navigate('/history')} />
-          <div className="bg-card/50 rounded-xl mx-3 overflow-hidden divide-y divide-border/10">
-            {recentlyPlayed.slice(0, 4).map((song, i) => <SongRow key={song.id} song={song} index={i} />)}
+            <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-transparent" />
+            <div aria-hidden="true" className="absolute inset-y-0 left-0 z-10 flex w-2 flex-col overflow-hidden">
+              {Array.from({ length: 15 }, (_, index) => (
+                <span
+                  key={index}
+                  className={`min-h-2 flex-1 ${index % 3 === 0 ? 'bg-destructive' : index % 3 === 1 ? 'bg-foreground' : 'bg-liberia-blue'}`}
+                />
+              ))}
+            </div>
+            <div className="relative z-10 flex min-h-[270px] max-w-xl flex-col justify-end px-6 py-7 sm:min-h-[320px] sm:px-9 sm:py-9 lg:min-h-[360px]">
+              <span className="mb-3 inline-flex w-fit items-center gap-1.5 text-xs font-semibold uppercase text-primary">
+                <MapPin className="h-3.5 w-3.5" /> Monrovia · Liberia
+              </span>
+              <h1 id="liberia-hero-title" className="max-w-md text-3xl font-extrabold leading-tight text-foreground sm:text-5xl">
+                The Sound of <span className="text-primary">Liberia</span>
+              </h1>
+              <p className="mt-2 max-w-sm text-sm text-foreground/85 sm:text-base">
+                Hipco, Gbema &amp; Trapco from Monrovia
+              </p>
+              <Button
+                className="mt-5 h-11 w-fit rounded-full px-6 font-bold shadow-primary"
+                onClick={() => navigate('/browse')}
+              >
+                <Play className="mr-2 h-4 w-4 fill-current" /> Listen now
+              </Button>
+            </div>
           </div>
         </section>
-      )}
 
-      {/* Discover section removed — merged with Featured Services above */}
-
-      {/* Daily Mixes */}
-      <section className="px-4 mt-5">
-        <div className="bg-gradient-to-r from-primary/15 to-accent/10 rounded-2xl p-4 cursor-pointer touch-feedback border border-primary/10" onClick={() => navigate('/daily-mixes')}>
+        {/* 3. Hot in Monrovia */}
+        <section aria-labelledby="hot-monrovia-title" className="space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-                <Shuffle className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-foreground">Daily Mixes</h3>
-                <p className="text-[11px] text-muted-foreground">Personalized for you</p>
-              </div>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <h2 id="hot-monrovia-title" className="border-l-4 border-primary pl-3 text-xl font-bold text-foreground sm:text-2xl">
+              Hot in Monrovia
+            </h2>
+            <Button variant="ghost" size="sm" className="text-primary" onClick={() => navigate('/charts/albums')}>
+              See all <ArrowRight className="ml-1 h-4 w-4" />
+            </Button>
           </div>
-        </div>
-      </section>
-
-      {/* Trending Songs - horizontally swipeable pages of 6 with pagination */}
-      <section>
-        <SectionHeader title="Trending Songs" onViewAll={() => navigate('/charts/songs')} />
-        {loading ? <SkeletonRows /> : (() => {
-          const q = searchQuery.trim().toLowerCase();
-          const filtered = q
-            ? trendingSongs.filter(s =>
-                s.title.toLowerCase().includes(q) ||
-                (s.artist || '').toLowerCase().includes(q))
-            : trendingSongs;
-          const PAGE_SIZE = 3;
-          const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-          const scrollToPage = (idx: number) => {
-            const el = trendingScrollerRef.current;
-            if (!el) return;
-            const clamped = Math.max(0, Math.min(pageCount - 1, idx));
-            el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
-            setTrendingPage(clamped);
-          };
-          if (filtered.length === 0) {
-            return <p className="px-6 py-6 text-sm text-muted-foreground text-center">No trending songs match “{searchQuery}”.</p>;
-          }
-          return (
-            <>
-              {pageCount > 1 && !swipeHintDismissed && (
-                <div className="md:hidden px-4 mb-1 flex items-center justify-end">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-primary/80 bg-primary/10 rounded-full px-2 py-0.5 animate-pulse">
-                    Swipe <ChevronRight className="h-3 w-3" />
-                  </span>
-                </div>
-              )}
-              <div className="relative">
-                {pageCount > 1 && (
-                  <>
-                    <button
-                      onClick={() => scrollToPage(trendingPage - 1)}
-                      disabled={trendingPage === 0}
-                      className="hidden sm:flex absolute left-1 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-card border border-border/40 items-center justify-center disabled:opacity-30 shadow-card"
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => scrollToPage(trendingPage + 1)}
-                      disabled={trendingPage >= pageCount - 1}
-                      className="hidden sm:flex absolute right-1 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-card border border-border/40 items-center justify-center disabled:opacity-30 shadow-card"
-                      aria-label="Next page"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </>
-                )}
-                <div
-                  ref={trendingScrollerRef}
-                  onScroll={(e) => {
-                    const el = e.currentTarget;
-                    const idx = Math.round(el.scrollLeft / el.clientWidth);
-                    if (idx !== trendingPage) setTrendingPage(idx);
-                    if (!swipeHintDismissed) setSwipeHintDismissed(true);
-                  }}
-                  className="overflow-x-auto snap-x snap-mandatory scrollbar-hide"
+          {loading ? (
+            <div className="flex gap-4 overflow-hidden" aria-label="Loading albums">
+              {[0, 1, 2].map((item) => <div key={item} className="aspect-square w-56 shrink-0 animate-pulse rounded-lg bg-muted sm:w-64" />)}
+            </div>
+          ) : albums.length === 0 ? (
+            <div className="flex min-h-32 items-center gap-3 border-y border-border/60 py-5 text-muted-foreground">
+              <Music2 className="h-5 w-5" />
+              <p className="text-sm">Liberian albums will show here as they arrive.</p>
+            </div>
+          ) : (
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scrollbar-hide">
+              {albums.map((album, index) => (
+                <button
+                  key={album.id}
+                  type="button"
+                  onClick={() => navigate(`/album/${album.id}`)}
+                  className="group relative aspect-square w-[68vw] max-w-64 shrink-0 snap-start overflow-hidden rounded-lg border border-border/50 bg-card text-left sm:w-60"
                 >
-                  <div className="flex">
-                    {Array.from({ length: pageCount }).map((_, pageIdx) => {
-                      const page = filtered.slice(pageIdx * PAGE_SIZE, pageIdx * PAGE_SIZE + PAGE_SIZE);
-                      return (
-                        <div key={pageIdx} className="snap-start shrink-0 w-full px-2 grid grid-cols-1 gap-1">
-                          {page.map((song, j) => {
-                            const i = pageIdx * PAGE_SIZE + j;
-                            const liked = likedSongs.has(song.id);
-                            const toggleLike = async (e: React.MouseEvent) => {
-                              e.stopPropagation();
-                              if (!user) { toast.error('Log in to like songs'); return; }
-                              if (liked) {
-                                await supabase.from('likes').delete().eq('song_id', song.id).eq('user_id', user.id);
-                                setLikedSongs(prev => { const n = new Set(prev); n.delete(song.id); return n; });
-                              } else {
-                                await supabase.from('likes').insert({ song_id: song.id, user_id: user.id });
-                                setLikedSongs(prev => new Set(prev).add(song.id));
-                              }
-                            };
-                            const shareSong = async (e: React.MouseEvent) => {
-                              e.stopPropagation();
-                              const url = `${window.location.origin}/song/${song.id}`;
-                              try {
-                                if (navigator.share) await navigator.share({ title: song.title, url });
-                                else { await navigator.clipboard.writeText(url); toast.success('Link copied'); }
-                              } catch {}
-                            };
-                            return (
-                              <div
-                                key={song.id}
-                                onClick={() => handleSongClick(song.id)}
-                                className="flex items-center gap-3 p-2 rounded-xl cursor-pointer hover:bg-muted/40 active:bg-muted/60 transition-smooth"
-                              >
-                                <span className="text-base font-bold text-primary w-5 text-center shrink-0">{i + 1}</span>
-                                <div className="relative flex-shrink-0">
-                                  <img src={optimizedImage(song.cover_url, 160)} alt={song.title} className="w-16 h-16 rounded-lg object-cover" loading="lazy" />
-                                  <button onClick={(e) => handlePlaySong(song, e)} className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg">
-                                    <Play className="h-5 w-5 text-white fill-white" />
-                                  </button>
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="text-xl font-extrabold text-foreground truncate leading-tight">{song.title}</h4>
-                                  <p className="text-sm text-muted-foreground truncate">{song.artist || 'Unknown'}</p>
-                                  <span className="inline-flex items-center gap-0.5 text-[11px] text-primary font-bold mt-0.5">
-                                    <TrendingUp className="h-3 w-3" /> TRENDING
-                                  </span>
-                                </div>
-                                <div className="flex flex-col items-center gap-1 shrink-0">
-                                  <button onClick={toggleLike} aria-label="Like" className="p-1.5 active:scale-90 transition-transform">
-                                    <Heart className={`h-5 w-5 ${liked ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-                                  </button>
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                      <button className="p-1.5 active:scale-90 transition-transform" aria-label="More">
-                                        <MoreVertical className="h-5 w-5 text-muted-foreground" />
-                                      </button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handlePlaySong(song, e as any); }}>
-                                        <Play className="h-4 w-4 mr-2" /> Play
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); addToQueue(song as any); toast.success('Added to queue'); }}>
-                                        <ListMusic className="h-4 w-4 mr-2" /> Add to queue
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem onClick={toggleLike}>
-                                        <Heart className={`h-4 w-4 mr-2 ${liked ? 'fill-red-500 text-red-500' : ''}`} /> {liked ? 'Unlike' : 'Like'}
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem onClick={shareSong}>
-                                        <Share2 className="h-4 w-4 mr-2" /> Share
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/song/${song.id}`); }}>
-                                        <ChevronRight className="h-4 w-4 mr-2" /> Open
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
-                    })}
+                  <img
+                    src={optimizedImage(album.cover_url, 512)}
+                    alt={album.title}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/10 to-transparent" />
+                  <span className={`absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-base font-bold tabular-nums ${index === 0 ? 'bg-primary text-primary-foreground' : 'bg-background/90 text-foreground'}`}>
+                    {index + 1}
+                  </span>
+                  <div className="absolute inset-x-0 bottom-0 p-4">
+                    <h3 className="truncate text-lg font-bold text-foreground">{album.title}</h3>
+                    <p className="mt-0.5 truncate text-xs text-foreground/75">
+                      {album.genre || 'Liberian sound'} · {formatPlays(album.play_count)} plays
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 4. Explore by sound */}
+        <section aria-labelledby="explore-sound-title" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 id="explore-sound-title" className="border-l-4 border-primary pl-3 text-xl font-bold text-foreground sm:text-2xl">
+              Explore by sound
+            </h2>
+            <Music2 className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            {genreTiles.map((tile) => (
+              <Button
+                key={tile.genre}
+                variant="ghost"
+                onClick={() => navigate(`/browse?genre=${encodeURIComponent(tile.genre)}`)}
+                className={`h-auto min-h-32 flex-col items-start justify-start rounded-lg border border-border/50 p-4 text-left hover:brightness-110 sm:min-h-36 sm:p-5 ${tile.style}`}
+              >
+                <span className={`mb-4 h-1 w-10 rounded-full ${tile.accent}`} />
+                <span className="text-lg font-bold sm:text-xl">{tile.name}</span>
+                <span className="mt-1 whitespace-normal text-left text-xs leading-relaxed opacity-80 sm:text-sm">{tile.note}</span>
+              </Button>
+            ))}
+          </div>
+        </section>
+
+        {/* 5. Live battle */}
+        <section aria-labelledby="live-battle-title" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 id="live-battle-title" className="border-l-4 border-primary pl-3 text-xl font-bold text-foreground sm:text-2xl">
+              Battle Arena
+            </h2>
+            <Button variant="ghost" size="sm" className="text-primary" onClick={() => navigate('/battles')}>
+              All battles <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
+          </div>
+          <div className="rounded-lg border border-border/70 bg-card p-4 sm:p-6">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+                <span className="h-2.5 w-2.5 rounded-full bg-destructive" />
+                {liveBattle ? 'Live battle' : 'Live from the arena'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Users className="h-3.5 w-3.5" /> {totalVotes.toLocaleString()} votes
+              </span>
+            </div>
+            {liveBattle?.song_a && liveBattle.song_b ? (
+              <>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                  {renderBattleSong(liveBattle.song_a, false)}
+                  <span className="text-xs font-extrabold text-muted-foreground sm:text-sm">VS</span>
+                  {renderBattleSong(liveBattle.song_b, true)}
+                </div>
+                <div className="mt-5" aria-label={`${votePercent}% for ${liveBattle.song_a.title}, ${100 - votePercent}% for ${liveBattle.song_b.title}`}>
+                  <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full bg-primary transition-[width]" style={{ width: `${votePercent}%` }} />
+                    <div className="h-full flex-1 bg-liberia-blue" />
+                  </div>
+                  <div className="mt-1 flex justify-between text-xs font-bold">
+                    <span className="text-primary">{votePercent}%</span>
+                    <span className="text-muted-foreground">{100 - votePercent}%</span>
                   </div>
                 </div>
+              </>
+            ) : (
+              <div className="flex min-h-28 items-center gap-3 text-muted-foreground">
+                <Swords className="h-7 w-7 shrink-0 text-primary" />
+                <p className="text-sm">No live battle right now. Check the arena for the next face-off.</p>
               </div>
-              {pageCount > 1 && (
-                <div className="flex items-center justify-center gap-1.5 mt-2">
-                  {Array.from({ length: pageCount }).map((_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => scrollToPage(i)}
-                      aria-label={`Page ${i + 1}`}
-                      className={`transition-all rounded-full ${
-                        i === trendingPage ? 'w-5 h-1.5 bg-primary' : 'w-1.5 h-1.5 bg-muted-foreground/40'
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
-          );
-        })()}
-      </section>
-
-
-      {/* Songs For You */}
-      <section>
-        <SectionHeader title="Songs For You" onViewAll={() => navigate('/browse')} />
-        {loading ? <SkeletonRows /> : (
-          <div className="bg-card/50 rounded-xl mx-3 overflow-hidden divide-y divide-border/10">
-            {songsForYou.slice(0, 6).map((song, i) => <SongRow key={song.id} song={song} index={i} />)}
+            )}
+            <Button variant="outline" className="mt-5 w-full" onClick={() => navigate('/battles')}>
+              {liveBattle ? 'Vote in the battle' : 'Visit Battle Arena'}
+              <ChevronRight className="ml-2 h-4 w-4" />
+            </Button>
           </div>
-        )}
-      </section>
+        </section>
 
-
-      {/* Best Albums - 2 Column Grid */}
-      <section>
-        <SectionHeader title="Best Albums" onViewAll={() => navigate('/charts/albums')} />
-        {loading ? <SkeletonRows count={3} /> : (
-          <div className="grid grid-cols-2 gap-3 px-4">
-            {albumsForYou.slice(0, 4).map((album) => (
-              <div 
-                key={album.id}
-                className="bg-card rounded-xl overflow-hidden cursor-pointer hover:bg-muted/40 active:bg-muted/60 transition-smooth touch-feedback shadow-card border border-border/20"
-                onClick={() => navigate(`/album/${album.id}`)}
-              >
-                <img src={optimizedImage(album.cover_url, 400)} alt={album.title} loading="lazy" decoding="async" className="w-full aspect-square object-cover" />
-                <div className="p-2.5">
-                  <h4 className="text-sm font-semibold text-foreground truncate">{album.title}</h4>
-                  <p className="text-[11px] text-muted-foreground truncate">{album.genre || 'Album'} · {formatPlays(album.play_count)} plays</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Popular Playlists - 2 Column Grid */}
-      <section>
-        <SectionHeader title="Popular Playlists" onViewAll={() => navigate('/charts/playlists')} />
-        {loading ? <SkeletonRows count={3} /> : (
-          <div className="grid grid-cols-2 gap-3 px-4">
-            {playlistsForYou.slice(0, 4).map((playlist) => (
-              <div 
-                key={playlist.id}
-                className="bg-card rounded-xl overflow-hidden cursor-pointer hover:bg-muted/40 active:bg-muted/60 transition-smooth touch-feedback shadow-card border border-border/20"
-                onClick={() => navigate(`/playlist/${playlist.id}`)}
-              >
-                <img src={optimizedImage(playlist.cover_url, 400)} alt={playlist.name} loading="lazy" decoding="async" className="w-full aspect-square object-cover" />
-                <div className="p-2.5">
-                  <h4 className="text-sm font-semibold text-foreground truncate">{playlist.name}</h4>
-                  <p className="text-[11px] text-muted-foreground truncate">Playlist</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-
-      {/* New Releases - horizontal carousel */}
-      <section>
-        <SectionHeader title="New Releases" onViewAll={() => navigate('/new-releases')} />
-        {loading ? <SkeletonRows /> : (
-          <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4 pb-1">
-            {newlyAdded.slice(0, 10).map((song) => (
-              <div
-                key={song.id}
-                onClick={() => handleSongClick(song.id)}
-                className="flex-none w-28 cursor-pointer touch-feedback"
-              >
-                <div className="relative w-28 h-28 rounded-xl overflow-hidden mb-1.5">
-                  <img src={optimizedImage(song.cover_url, 224)} alt={song.title} className="w-full h-full object-cover" loading="lazy" />
-                  <button onClick={(e) => handlePlaySong(song, e)} className="absolute inset-0 flex items-center justify-center bg-black/30">
-                    <Play className="h-7 w-7 text-white fill-white" />
-                  </button>
-                </div>
-                <h4 className="text-xs font-semibold text-foreground truncate">{song.title}</h4>
-                <p className="text-[10px] text-muted-foreground truncate">{song.artist || 'Unknown'}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-
-      {/* Top Artists */}
-      <section className="mt-5">
-        <SectionHeader title="Top Artists" onViewAll={() => navigate('/charts/artists')} />
-        <div className="flex gap-3 px-4 overflow-x-auto scrollbar-hide pb-2">
-          {accountsForYou.slice(0, 8).map((profile) => (
-            <div 
-              key={profile.id}
-              className="flex-none flex flex-col items-center gap-1.5 cursor-pointer touch-feedback w-16"
-              onClick={() => navigate(`/profile/${profile.id}`)}
-            >
-              <img 
-                src={optimizedImage(profile.avatar_url, 112)} 
-                alt={profile.artist_name || profile.full_name || 'Artist'} 
-                width={56}
-                height={56}
-                loading="lazy"
-                decoding="async"
-                className="w-14 h-14 rounded-full object-cover border-2 border-primary/20" 
-              />
-              <p className="text-[10px] text-foreground font-medium text-center truncate w-full flex items-center justify-center gap-0.5">
-                <span className="truncate">{profile.artist_name || profile.full_name || 'Artist'}</span>
-                {profile.is_verified && <BadgeCheck className="h-2.5 w-2.5 text-primary flex-shrink-0 fill-primary/20" />}
-              </p>
+        {/* 6. Daily Mixes */}
+        <section aria-labelledby="daily-mixes-title" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 id="daily-mixes-title" className="border-l-4 border-primary pl-3 text-xl font-bold text-foreground sm:text-2xl">
+                Daily Mixes
+              </h2>
+              <p className="mt-1 pl-4 text-xs text-muted-foreground">Made around your listening</p>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <UploadModal isOpen={showUploadModal} onClose={() => setShowUploadModal(false)} />
-    </div>
+            <Button variant="ghost" size="sm" className="text-primary" onClick={() => navigate('/daily-mixes')}>
+              See all <ArrowRight className="ml-1 h-4 w-4" />
+            </Button>
+          </div>
+          {loading ? (
+            <div className="flex gap-4 overflow-hidden" aria-label="Loading mixes">
+              {[0, 1, 2].map((item) => <div key={item} className="aspect-square w-40 shrink-0 animate-pulse rounded-lg bg-muted" />)}
+            </div>
+          ) : mixes.length === 0 ? (
+            <div className="flex min-h-32 items-center gap-3 border-y border-border/60 py-5 text-muted-foreground">
+              <Shuffle className="h-5 w-5" />
+              <p className="text-sm">Listen to a few songs to build your first mix.</p>
+            </div>
+          ) : (
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scrollbar-hide">
+              {mixes.slice(0, 6).map((mix) => (
+                <article key={mix.id} className="w-40 shrink-0 snap-start sm:w-48">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/daily-mixes')}
+                    className="relative block aspect-square w-full overflow-hidden rounded-lg bg-card"
+                    aria-label={`Open ${mix.name}`}
+                  >
+                    <div className="grid h-full grid-cols-2 grid-rows-2">
+                      {[0, 1, 2, 3].map((index) => (
+                        <img
+                          key={index}
+                          src={optimizedImage(mix.cover_urls[index] || null, 192)}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ))}
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-background/75 to-transparent" />
+                  </button>
+                  <div className="mt-2 flex items-start justify-between gap-2">
+                    <button type="button" onClick={() => navigate('/daily-mixes')} className="min-w-0 text-left">
+                      <h3 className="truncate text-sm font-bold text-foreground">{mix.name}</h3>
+                      <p className="truncate text-xs text-muted-foreground">{mix.genre} · {mix.songs.length} songs</p>
+                    </button>
+                    <Button
+                      size="icon"
+                      className="h-9 w-9 shrink-0 rounded-full"
+                      aria-label={`Play ${mix.name}`}
+                      onClick={() => playMix(mix)}
+                    >
+                      <Play className="h-4 w-4 fill-current" />
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 };
 

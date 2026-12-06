@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Camera, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import StoryViewer from './StoryViewer';
 
@@ -69,48 +70,59 @@ const StoriesStrip = () => {
     }
   };
 
-  if (loading || storyGroups.length === 0) return null;
+  if (loading) return null;
 
   return (
     <>
-      <div className="px-4 py-3">
-        <div className="flex gap-3 overflow-x-auto scrollbar-hide">
+      <section aria-labelledby="stories-heading" className="px-4 pt-4 pb-2">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="stories-heading" className="text-base font-bold text-foreground">Stories</h2>
+          {storyGroups.length > 0 && <span className="text-xs text-muted-foreground">From the community</span>}
+        </div>
+        <div className="flex min-h-24 gap-3 overflow-x-auto scrollbar-hide">
           {/* Add story button */}
           {user && (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
               onClick={() => navigate('/creator')}
-              className="flex flex-col items-center gap-1 flex-shrink-0"
+              className="h-auto w-16 shrink-0 flex-col gap-1 p-0 hover:bg-transparent"
             >
-              <div className="w-16 h-16 rounded-full bg-secondary border-2 border-dashed border-primary/40 flex items-center justify-center">
-                <Plus className="w-6 h-6 text-primary" />
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-primary/60 bg-secondary">
+                <Plus className="h-6 w-6 text-primary" />
               </div>
-              <span className="text-[10px] text-muted-foreground font-medium w-16 text-center truncate">
-                Your Story
-              </span>
-            </button>
+              <span className="w-16 truncate text-center text-[10px] font-medium text-muted-foreground">Your story</span>
+            </Button>
           )}
 
           {/* Story groups */}
           {storyGroups.map((group, i) => (
-            <button
+            <Button
               key={group.user_id}
+              type="button"
+              variant="ghost"
               onClick={() => setViewingGroup(i)}
-              className="flex flex-col items-center gap-1 flex-shrink-0"
+              className="h-auto w-16 shrink-0 flex-col gap-1 p-0 hover:bg-transparent"
             >
-              <div className="w-16 h-16 rounded-full p-[2px] bg-gradient-to-tr from-primary via-accent to-primary">
+              <div className="h-16 w-16 rounded-full bg-primary p-[2px]">
                 <img
                   src={group.avatar_url}
                   alt={group.username}
-                  className="w-full h-full rounded-full object-cover border-2 border-background"
+                  className="h-full w-full rounded-full border-2 border-background object-cover"
                 />
               </div>
-              <span className="text-[10px] text-muted-foreground font-medium w-16 text-center truncate">
-                {group.username}
-              </span>
-            </button>
+              <span className="w-16 truncate text-center text-[10px] font-medium text-muted-foreground">{group.username}</span>
+            </Button>
           ))}
+
+          {storyGroups.length === 0 && (
+            <div className="flex min-w-0 flex-1 items-center gap-2 pl-1 text-sm text-muted-foreground">
+              <Camera className="h-4 w-4 shrink-0" />
+              <span>No new stories</span>
+            </div>
+          )}
         </div>
-      </div>
+      </section>
 
       {viewingGroup !== null && (
         <StoryViewer

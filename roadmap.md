@@ -4,4 +4,5 @@
 - [x] Secure play recording, set the reel storage cap, and deploy event email notifications.
 - [x] Refine login and sign-up fields; verify both modes, charts, the preview build, and reel-limit tests.
 - [x] Explain that profile monthly listeners show a stored value; the app does not calculate unique monthly listeners.
+- [x] Build the six-section Android home around Liberian artists, sounds, battles, and mixes.
 - [ ] Run a controlled end-to-end email test; avoid triggering a battle broadcast to every user without a test audience.

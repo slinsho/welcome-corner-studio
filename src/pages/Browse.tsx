@@ -18,7 +18,10 @@ interface Song {
 }
 
 const Browse = () => {
-  const [selectedGenre, setSelectedGenre] = useState<string>('all');
+  const [selectedGenre, setSelectedGenre] = useState<string>(() => {
+    const genre = new URLSearchParams(window.location.search).get('genre');
+    return genre?.toLowerCase() || 'all';
+  });
   const [songs, setSongs] = useState<Song[]>([]);
   const [promotedSongIds, setPromotedSongIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
