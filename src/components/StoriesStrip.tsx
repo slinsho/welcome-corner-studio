@@ -74,12 +74,12 @@ const StoriesStrip = () => {
 
   return (
     <>
-      <section aria-labelledby="stories-heading" className="px-4 pt-4 pb-2">
-        <div className="mb-3 flex items-center justify-between">
+      <section aria-labelledby="stories-heading" className="px-4 pt-1 pb-0">
+        <div className="mb-1.5 flex items-center justify-between">
           <h2 id="stories-heading" className="text-base font-bold text-foreground">Stories</h2>
           {storyGroups.length > 0 && <span className="text-xs text-muted-foreground">From the community</span>}
         </div>
-        <div className="flex min-h-24 gap-3 overflow-x-auto scrollbar-hide">
+        <div className="flex min-h-20 gap-3 overflow-x-auto scrollbar-hide">
           {/* Add story button */}
           {user && (
             <Button

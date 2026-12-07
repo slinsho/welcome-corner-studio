@@ -196,6 +196,7 @@ const MainContent = () => {
   return (
     <main className="min-w-0 flex-1">
       <div className="mx-auto max-w-6xl space-y-5 px-3 pb-28 pt-1 lg:space-y-7 lg:px-8 lg:pb-10">
+        <div className="space-y-2">
         {/* 1. Stories */}
         <StoriesStrip />
 
@@ -236,6 +237,7 @@ const MainContent = () => {
             </div>
           </div>
         </section>
+        </div>
 
         {/* Trending songs */}
         <section aria-labelledby="trending-title" className="space-y-2.5">
