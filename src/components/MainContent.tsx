@@ -8,6 +8,13 @@ import { useDailyMixes } from '@/hooks/useListenHistory';
 import { optimizedImage } from '@/lib/imageOptimization';
 import StoriesStrip from './StoriesStrip';
 import homeArtistImage from '@/assets/monrovia-home-artist.jpg';
+import mixCover1 from '@/assets/mix-covers/daily-mix-1.png.asset.json';
+import mixCover2 from '@/assets/mix-covers/daily-mix-2.png.asset.json';
+import mixCover3 from '@/assets/mix-covers/daily-mix-3.png.asset.json';
+import mixCover4 from '@/assets/mix-covers/daily-mix-4.png.asset.json';
+import mixCover5 from '@/assets/mix-covers/daily-mix-5.png.asset.json';
+
+const dailyMixCovers = [mixCover1.url, mixCover2.url, mixCover3.url, mixCover4.url, mixCover5.url];
 
 interface HomeAlbum {
   id: string;
@@ -332,17 +339,17 @@ const MainContent = () => {
         {/* 4. Explore by sound */}
         <section aria-labelledby="explore-sound-title" className="space-y-2.5">
           {sectionHeader('explore-sound-title', 'Explore by sound')}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             {genreTiles.map((tile) => (
               <Button
                 key={tile.genre}
                 variant="ghost"
                 onClick={() => navigate(`/browse?genre=${encodeURIComponent(tile.genre)}`)}
-                className={`h-auto min-h-[88px] flex-col items-start justify-start rounded-lg border border-border/50 p-3 text-left hover:brightness-110 ${tile.style}`}
+                className={`h-auto min-h-[66px] flex-col items-start justify-start rounded-lg border border-border/50 p-2.5 text-left hover:brightness-110 ${tile.style}`}
               >
-                <span className={`mb-2 h-1 w-8 rounded-full ${tile.accent}`} />
-                <span className="text-base font-bold">{tile.name}</span>
-                <span className="mt-1 whitespace-normal text-left text-[11px] leading-snug opacity-80">{tile.note}</span>
+                <span className={`mb-1.5 h-1 w-6 rounded-full ${tile.accent}`} />
+                <span className="text-sm font-bold leading-tight">{tile.name}</span>
+                <span className="mt-0.5 line-clamp-1 whitespace-normal text-left text-[10px] leading-snug opacity-80">{tile.note}</span>
               </Button>
             ))}
           </div>
@@ -426,27 +433,23 @@ const MainContent = () => {
             </div>
           ) : (
             <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 scrollbar-hide">
-              {mixes.slice(0, 6).map((mix) => (
+              {mixes.slice(0, 6).map((mix, index) => (
                 <article key={mix.id} className="w-32 shrink-0 snap-start sm:w-40">
+                  {(() => {
+                    const realSongCover = mix.cover_urls.find(Boolean) || mix.songs.find((song) => song.cover_url)?.cover_url || null;
+                    const cover = dailyMixCovers[index] || optimizedImage(realSongCover, 512) || dailyMixCovers[0];
+                    return (
                   <button
                     type="button"
                     onClick={() => navigate('/daily-mixes')}
                     className="relative block aspect-square w-full overflow-hidden rounded-lg bg-card"
                     aria-label={`Open ${mix.name}`}
                   >
-                    <div className="grid h-full grid-cols-2 grid-rows-2">
-                      {[0, 1, 2, 3].map((index) => (
-                        <img
-                          key={index}
-                          src={optimizedImage(mix.cover_urls[index] || null, 192)}
-                          alt=""
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      ))}
-                    </div>
+                    <img src={cover} alt={`${mix.name} cover art`} className="h-full w-full object-cover" loading="lazy" />
                     <div className="absolute inset-0 bg-gradient-to-t from-background/75 to-transparent" />
                   </button>
+                    );
+                  })()}
                   <div className="mt-2 flex items-start justify-between gap-2">
                     <button type="button" onClick={() => navigate('/daily-mixes')} className="min-w-0 text-left">
                       <h3 className="truncate text-sm font-bold text-foreground">{mix.name}</h3>

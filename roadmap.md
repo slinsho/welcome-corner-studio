@@ -6,4 +6,6 @@
 - [x] Explain that profile monthly listeners show a stored value; the app does not calculate unique monthly listeners.
 - [x] Build the six-section Android home around Liberian artists, sounds, battles, and mixes.
 - [x] Add trending, reels, artists, playlists, battle carousel and tighter mobile spacing to the home page.
+- [x] Redesign Battles as stacked A/B scoreboards with vote buttons mapped to each song.
+- [x] Compact the home genre tiles and give each displayed Daily Mix one cover image.
 - [ ] Run a controlled end-to-end email test; avoid triggering a battle broadcast to every user without a test audience.
